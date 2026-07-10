@@ -1,0 +1,162 @@
+<div class="flex flex-col gap-6 w-full max-w-7xl mx-auto pb-12" [dir]="translate.currentLang() === 'ar' ? 'rtl' : 'ltr'">
+  
+  <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 bg-muted/30 p-6 rounded-xl border">
+    <div>
+      <h1 class="text-3xl font-bold flex items-center gap-2">
+        <i class="pi pi-users text-primary text-3xl"></i> 
+        {{ 'enrollments.title' | translate }}
+      </h1>
+      <p class="text-muted-foreground mt-1">{{ 'enrollments.subtitle' | translate }}</p>
+    </div>
+    <button *ngIf="canManage()" pButton type="button" class="p-button-primary shadow-sm flex gap-2" (click)="handleEnroll()">
+      <i class="pi pi-user-plus text-sm"></i> {{ 'enrollments.enroll_students' | translate }}
+    </button>
+  </div>
+
+  <div class="flex flex-col md:flex-row gap-4 items-end bg-card p-4 rounded-xl border">
+    <div class="flex flex-col gap-2 w-full md:w-1/3">
+      <label class="font-medium text-sm">{{ 'enrollments.filter_course' | translate }}</label>
+      <p-select 
+        [options]="courses" 
+        [(ngModel)]="selectedCourseSlug" 
+        (onChange)="onCourseChange($event)"
+        optionLabel="name" 
+        optionValue="slug" 
+        [placeholder]="'enrollments.all_courses' | translate"
+        styleClass="w-full">
+        <!-- Add 'all' option manually -->
+        <ng-template pTemplate="selectedItem">
+          <div *ngIf="selectedCourseSlug === 'all'">{{ 'enrollments.all_courses' | translate }}</div>
+          <div *ngIf="selectedCourseSlug !== 'all'">
+            <ng-container *ngFor="let c of courses">
+              <span *ngIf="c.slug === selectedCourseSlug">{{ getLocalizedField(c, 'name') }}</span>
+            </ng-container>
+          </div>
+        </ng-template>
+        <ng-template let-course pTemplate="item">
+          <div>{{ getLocalizedField(course, 'name') }}</div>
+        </ng-template>
+      </p-select>
+    </div>
+    
+    <div class="flex flex-col gap-2 w-full md:w-1/3">
+      <label class="font-medium text-sm">{{ 'enrollments.search_students' | translate }}</label>
+      <span class="p-input-icon-left w-full">
+        <i class="pi pi-search text-muted-foreground"></i>
+        <input 
+          type="text" 
+          pInputText 
+          [placeholder]="'enrollments.search_placeholder' | translate" 
+          class="w-full"
+          [(ngModel)]="searchQuery" 
+          (input)="pTable.filterGlobal($any($event.target).value, 'contains')"
+        />
+      </span>
+    </div>
+
+    <button pButton type="button" class="p-button-outlined p-button-secondary w-10 h-10 p-0 flex items-center justify-center" (click)="refresh()" [disabled]="isLoading">
+      <i class="pi pi-refresh" [ngClass]="{'pi-spin': isLoading}"></i>
+    </button>
+  </div>
+
+  <div class="bg-card border rounded-xl overflow-hidden shadow-sm">
+    <p-table #pTable
+      [value]="enrollments" 
+      [loading]="isLoading"
+      [paginator]="true" 
+      [rows]="10"
+      [globalFilterFields]="['student_name', 'en_course_name', 'ar_course_name']"
+      styleClass="p-datatable-sm"
+      responsiveLayout="scroll">
+      
+      <ng-template pTemplate="header">
+        <tr class="bg-muted/50">
+          <th>{{ 'enrollments.table.student' | translate }}</th>
+          <th>{{ 'enrollments.table.course' | translate }}</th>
+          <th>{{ 'enrollments.table.status' | translate }}</th>
+          <th>{{ 'enrollments.table.payment' | translate }}</th>
+          <th style="min-width: 200px">{{ 'enrollments.table.progress' | translate }}</th>
+          <th>{{ 'enrollments.table.enrolled_at' | translate }}</th>
+        </tr>
+      </ng-template>
+
+      <ng-template pTemplate="body" let-enrollment>
+        <tr class="hover:bg-muted/30">
+          <td class="font-medium">{{ enrollment.student_name }}</td>
+          <td>{{ getLocalizedField(enrollment, 'course_name') }}</td>
+          <td>
+            <p-tag [value]="getStatusConfig(enrollment.status).label | translate" [styleClass]="getStatusConfig(enrollment.status).cssClass"></p-tag>
+          </td>
+          <td>
+            <p-tag *ngIf="enrollment.is_paid" [value]="'enrollments.payment.paid' | translate" styleClass="bg-green-50 text-green-600 border border-green-200"></p-tag>
+            <p-tag *ngIf="!enrollment.is_paid" [value]="'enrollments.payment.unpaid' | translate" styleClass="bg-orange-50 text-orange-600 border border-orange-200"></p-tag>
+          </td>
+          <td>
+            <div class="flex items-center gap-2">
+              <p-progressBar [value]="enrollment.progress" [showValue]="false" styleClass="h-2 w-full"></p-progressBar>
+              <span class="text-xs text-muted-foreground w-8 text-right">{{ enrollment.progress | number:'1.0-0' }}%</span>
+            </div>
+          </td>
+          <td class="text-sm text-muted-foreground">
+            {{ enrollment.enrolled_at | date:'MMM dd, yyyy' }}
+          </td>
+        </tr>
+      </ng-template>
+
+      <ng-template pTemplate="emptymessage">
+        <tr>
+          <td colspan="6" class="text-center py-12 text-muted-foreground">
+            {{ 'enrollments.table.no_enrollments' | translate }}
+          </td>
+        </tr>
+      </ng-template>
+    </p-table>
+  </div>
+</div>
+
+<!-- Enroll Dialog -->
+<p-dialog [(visible)]="showEnrollDialog" [modal]="true" [style]="{ width: '450px' }" [header]="'enrollments.enroll_students' | translate" (onHide)="hideDialog()">
+  <form [formGroup]="enrollForm" (ngSubmit)="saveEnrollment()" class="flex flex-col gap-4 mt-2" [dir]="translate.currentLang() === 'ar' ? 'rtl' : 'ltr'">
+    
+    <div class="flex flex-col gap-2">
+      <label class="font-medium text-sm">{{ 'enrollments.table.course' | translate }} *</label>
+      <p-multiSelect 
+        [options]="courses" 
+        formControlName="courseIds" 
+        optionLabel="en_name" 
+        optionValue="id" 
+        [placeholder]="'enrollments.select_courses' | translate" 
+        styleClass="w-full" 
+        appendTo="body" 
+        display="chip"
+      ></p-multiSelect>
+    </div>
+
+    <div class="flex flex-col gap-2">
+      <label class="font-medium text-sm">{{ 'enrollments.table.student' | translate }} *</label>
+      <p-multiSelect 
+        [options]="students" 
+        formControlName="studentIds" 
+        optionLabel="username" 
+        optionValue="id" 
+        [placeholder]="'enrollments.select_students' | translate" 
+        styleClass="w-full" 
+        appendTo="body" 
+        display="chip"
+        [filter]="true"
+        filterBy="username,full_name,email"
+      ></p-multiSelect>
+    </div>
+
+    <!-- Actions -->
+    <div class="flex justify-end gap-3 mt-4 pt-4 border-t">
+      <button pButton type="button" variant="text" class="p-button-text text-muted-foreground" (click)="hideDialog()">
+        {{ 'common.cancel' | translate }}
+      </button>
+      <button pButton type="submit" class="p-button-primary flex gap-2 items-center" [disabled]="enrollForm.invalid || isSubmitting">
+        <i *ngIf="isSubmitting" class="pi pi-spin pi-spinner text-sm"></i>
+        <span>{{ 'common.save' | translate }}</span>
+      </button>
+    </div>
+  </form>
+</p-dialog>

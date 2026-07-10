@@ -1,0 +1,174 @@
+<div class="flex flex-col gap-6 w-full max-w-7xl mx-auto pb-12" [dir]="translate.currentLang() === 'ar' ? 'rtl' : 'ltr'">
+  <div class="flex justify-between items-center gap-4 flex-wrap">
+    <div>
+      <h1 class="text-3xl font-bold">{{ 'courses.title' | translate }}</h1>
+      <p class="text-muted-foreground">{{ 'courses.subtitle' | translate }}</p>
+    </div>
+    <div class="flex items-center gap-3 flex-1 justify-end min-w-[300px]">
+      <div class="relative w-full max-w-sm">
+        <i class="pi pi-search absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm"></i>
+        <input 
+          type="text" 
+          pInputText 
+          class="pl-9 w-full h-10 border rounded-md bg-background" 
+          [placeholder]="'courses.search' | translate"
+          [(ngModel)]="searchQuery"
+          (input)="onSearch($event)"
+        />
+      </div>
+      <button *ngIf="canManageCourses()" pButton type="button" class="p-button-primary flex gap-2 h-10 px-4 shrink-0" (click)="handleCreate()">
+        <i class="pi pi-plus text-sm"></i> 
+        <span>{{ 'courses.create' | translate }}</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="relative min-h-[400px]">
+    <div *ngIf="isLoading" class="absolute inset-0 flex items-center justify-center bg-background/50 backdrop-blur-sm z-10">
+      <i class="pi pi-spin pi-spinner text-primary text-3xl"></i>
+    </div>
+
+    <div *ngIf="!isLoading && courses.length === 0" class="flex flex-col items-center justify-center py-24 text-center border rounded-xl bg-card border-dashed">
+      <i class="pi pi-th-large text-muted-foreground/50 text-5xl mb-4"></i>
+      <h3 class="text-lg font-medium">{{ 'courses.no_courses' | translate }}</h3>
+      <p class="text-muted-foreground text-sm max-w-sm mt-1">
+        {{ searchQuery ? ('courses.adjust_search' | translate) : ('courses.get_started' | translate) }}
+      </p>
+      <button *ngIf="!searchQuery && canManageCourses()" pButton type="button" class="p-button-primary mt-4 flex gap-2 px-4" (click)="handleCreate()">
+        <i class="pi pi-plus text-sm"></i> 
+        <span>{{ 'courses.create' | translate }}</span>
+      </button>
+    </div>
+
+    <div *ngIf="courses.length > 0" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+      <div *ngFor="let course of courses" class="flex flex-col group hover:shadow-md transition-shadow bg-card rounded-xl border overflow-hidden">
+        
+        <!-- Image & Badges -->
+        <div class="aspect-video w-full bg-muted relative overflow-hidden">
+          <img *ngIf="course.image" [src]="course.image" [alt]="getLocalizedField(course, 'name')" class="object-cover w-full h-full group-hover:scale-105 transition-transform duration-500" />
+          <div *ngIf="!course.image" class="flex items-center justify-center w-full h-full bg-primary/5 text-primary/40 font-medium text-sm">
+            {{ 'courses.no_image' | translate }}
+          </div>
+          
+          <div class="absolute top-2 right-2 flex gap-2">
+            <p-tag *ngIf="course.status === 'Published'" [value]="'courses.published' | translate" severity="success" styleClass="bg-green-500 hover:bg-green-600 shadow-sm border-0"></p-tag>
+            <p-tag *ngIf="course.status === 'Draft'" [value]="'courses.draft' | translate" severity="secondary" styleClass="bg-background/80 backdrop-blur-sm shadow-sm text-foreground border border-border"></p-tag>
+            <p-tag *ngIf="course.status === 'Archived'" [value]="'courses.archived' | translate" severity="danger" styleClass="shadow-sm border-0"></p-tag>
+          </div>
+          <div *ngIf="!course.is_active" class="absolute top-2 left-2">
+            <p-tag [value]="'courses.inactive' | translate" severity="danger" styleClass="shadow-sm border-0"></p-tag>
+          </div>
+        </div>
+
+        <!-- Details -->
+        <div class="p-4 pb-2">
+          <div class="flex justify-between items-start gap-2 mb-1">
+            <p-tag [value]="course.course_code || ('courses.no_code' | translate)" styleClass="bg-transparent text-xs font-mono border border-border text-foreground"></p-tag>
+            <span class="text-xs font-semibold text-primary">{{ course.price }} EGP</span>
+          </div>
+          <h3 class="font-semibold line-clamp-1 text-lg mt-2" [title]="getLocalizedField(course, 'name')">{{ getLocalizedField(course, 'name') }}</h3>
+        </div>
+
+        <div class="p-4 pt-0 flex-1">
+          <div class="text-sm text-muted-foreground mt-2 flex items-center gap-2">
+            <div class="w-6 h-6 rounded-full bg-primary/10 flex items-center justify-center text-primary text-xs font-bold uppercase shrink-0">
+              {{ course.instructor_name?.charAt(0) || '?' }}
+            </div>
+            <span class="truncate">{{ course.instructor_name || ('courses.unassigned' | translate) }}</span>
+          </div>
+        </div>
+
+        <!-- Actions -->
+        <div class="p-4 border-t bg-muted/20 flex gap-2">
+          <a [routerLink]="['/courses', course.slug]" class="flex-1">
+            <button pButton class="w-full flex justify-center items-center gap-2 h-9 p-button-sm">
+              <i class="pi pi-list text-xs"></i> 
+              <span class="text-sm font-medium">{{ 'courses.manage' | translate }}</span>
+            </button>
+          </a>
+          <button *ngIf="canManageCourses()" pButton variant="outlined" class="p-button-outlined p-button-secondary w-10 h-9 flex justify-center p-0 shrink-0" (click)="handleEdit(course)">
+            <i class="pi pi-pencil text-sm"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<p-dialog [(visible)]="showCourseDialog" [modal]="true" [style]="{ width: '50vw', minWidth: '400px' }" [header]="editingCourse ? ('courses.edit' | translate) : ('courses.create' | translate)" (onHide)="hideDialog()">
+  <form [formGroup]="courseForm" (ngSubmit)="saveCourse()" class="flex flex-col gap-4 mt-2" [dir]="translate.currentLang() === 'ar' ? 'rtl' : 'ltr'">
+    
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <!-- English Name -->
+      <div class="flex flex-col gap-2">
+        <label class="font-medium text-sm">{{ 'courses.en_name' | translate }}</label>
+        <input pInputText formControlName="en_name" class="w-full bg-background" />
+      </div>
+
+      <!-- Arabic Name -->
+      <div class="flex flex-col gap-2">
+        <label class="font-medium text-sm">{{ 'courses.ar_name' | translate }}</label>
+        <input pInputText formControlName="ar_name" class="w-full bg-background" />
+      </div>
+
+      <!-- Course Code -->
+      <div class="flex flex-col gap-2">
+        <label class="font-medium text-sm">{{ 'courses.code' | translate }}</label>
+        <input pInputText formControlName="course_code" class="w-full bg-background" />
+      </div>
+
+      <!-- Price -->
+      <div class="flex flex-col gap-2">
+        <label class="font-medium text-sm">{{ 'courses.price' | translate }}</label>
+        <input pInputText type="number" formControlName="price" class="w-full bg-background" />
+      </div>
+
+      <!-- Department -->
+      <div class="flex flex-col gap-2">
+        <label class="font-medium text-sm">{{ 'courses.department' | translate }}</label>
+        <p-select [options]="departments" formControlName="department" optionLabel="en_name" optionValue="id" [placeholder]="'courses.select_department' | translate" styleClass="w-full" appendTo="body"></p-select>
+      </div>
+
+      <!-- Semester -->
+      <div class="flex flex-col gap-2">
+        <label class="font-medium text-sm">{{ 'courses.semester' | translate }}</label>
+        <p-select [options]="semesters" formControlName="semester" optionLabel="en_name" optionValue="id" [placeholder]="'courses.select_semester' | translate" styleClass="w-full" appendTo="body"></p-select>
+      </div>
+
+      <!-- Instructor -->
+      <div class="flex flex-col gap-2">
+        <label class="font-medium text-sm">{{ 'courses.instructor' | translate }}</label>
+        <p-select [options]="doctors" formControlName="instructor" optionLabel="first_name" optionValue="id" [placeholder]="'courses.select_instructor' | translate" styleClass="w-full" appendTo="body"></p-select>
+      </div>
+
+      <!-- Status -->
+      <div class="flex flex-col gap-2">
+        <label class="font-medium text-sm">{{ 'courses.status' | translate }}</label>
+        <p-select [options]="statusOptions" formControlName="status" optionLabel="label" optionValue="value" styleClass="w-full" appendTo="body"></p-select>
+      </div>
+    </div>
+
+    <!-- Active Checkbox -->
+    <div class="flex items-center gap-2 mt-2">
+      <p-checkbox formControlName="is_active" [binary]="true" inputId="is_active"></p-checkbox>
+      <label for="is_active" class="text-sm font-medium">{{ 'courses.is_active' | translate }}</label>
+    </div>
+
+    <!-- Image Upload -->
+    <div class="flex flex-col gap-2 mt-2">
+      <label class="font-medium text-sm">{{ 'courses.image' | translate }}</label>
+      <input type="file" (change)="onFileSelect($event)" class="w-full border p-2 rounded bg-background text-sm" accept="image/*" />
+    </div>
+
+    <!-- Actions -->
+    <div class="flex justify-end gap-3 mt-4 pt-4 border-t">
+      <button pButton type="button" variant="text" class="p-button-text text-muted-foreground" (click)="hideDialog()">
+        {{ 'common.cancel' | translate }}
+      </button>
+      <button pButton type="submit" class="p-button-primary flex gap-2 items-center" [disabled]="courseForm.invalid || isSubmitting">
+        <i *ngIf="isSubmitting" class="pi pi-spin pi-spinner text-sm"></i>
+        <span>{{ 'common.save' | translate }}</span>
+      </button>
+    </div>
+  </form>
+</p-dialog>

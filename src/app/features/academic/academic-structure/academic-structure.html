@@ -1,0 +1,193 @@
+<div class="flex flex-col gap-6 w-full max-w-7xl mx-auto pb-12" [dir]="translate.currentLang() === 'ar' ? 'rtl' : 'ltr'">
+  <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+    <div>
+      <h1 class="text-3xl font-bold">{{ 'academic.title' | translate }}</h1>
+      <p class="text-muted-foreground">{{ 'academic.subtitle' | translate }}</p>
+    </div>
+    <div class="flex items-center gap-4 w-full md:w-auto justify-end">
+      <div class="relative w-full md:w-64">
+        <i class="pi pi-search absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm"></i>
+        <input 
+          type="text" 
+          pInputText 
+          class="pl-9 w-full h-10 border rounded-md" 
+          [placeholder]="('academic.search' | translate) + ' ' + ('academic.' + activeTab | translate) + '...'"
+          [(ngModel)]="searchQuery"
+          (input)="onSearch($event)"
+        />
+      </div>
+      <button pButton type="button" class="p-button-primary flex gap-2 h-10 px-4 shrink-0" (click)="handleCreate()">
+        <i class="pi pi-plus text-sm"></i> 
+        <span>{{ 'academic.add_new' | translate }}</span>
+      </button>
+    </div>
+  </div>
+
+  <p-tabs [value]="tabIndex" (valueChange)="tabIndex = $any($event); onTabChange({index: $event})" styleClass="w-full mb-6 custom-tabs">
+    <p-tablist>
+      <p-tab [value]="0">{{ 'academic.departments' | translate }}</p-tab>
+      <p-tab [value]="1">{{ 'academic.academic_groups' | translate }}</p-tab>
+      <p-tab [value]="2">{{ 'academic.semesters' | translate }}</p-tab>
+    </p-tablist>
+  </p-tabs>
+
+  <div class="border rounded-lg bg-card shadow-sm overflow-hidden min-h-[400px] relative">
+    <div *ngIf="isLoading" class="absolute inset-0 flex items-center justify-center bg-background/50 backdrop-blur-sm z-10">
+      <i class="pi pi-spin pi-spinner text-primary text-3xl"></i>
+    </div>
+
+    <p-table [value]="filteredDataList" [paginator]="true" [rows]="10" styleClass="p-datatable-sm" responsiveLayout="scroll">
+      <ng-template pTemplate="header">
+        <tr *ngIf="activeTab === 'departments'">
+          <th>{{ 'academic.name' | translate }}</th>
+          <th>{{ 'academic.code' | translate }}</th>
+          <th>{{ 'academic.status' | translate }}</th>
+          <th class="text-right">{{ 'academic.actions' | translate }}</th>
+        </tr>
+        <tr *ngIf="activeTab === 'academic_groups'">
+          <th>{{ 'academic.name' | translate }}</th>
+          <th>{{ 'academic.department_id' | translate }}</th>
+          <th class="text-right">{{ 'academic.actions' | translate }}</th>
+        </tr>
+        <tr *ngIf="activeTab === 'semesters'">
+          <th>{{ 'academic.name' | translate }}</th>
+          <th>{{ 'academic.group_id' | translate }}</th>
+          <th>{{ 'academic.start_date' | translate }}</th>
+          <th>{{ 'academic.end_date' | translate }}</th>
+          <th>{{ 'academic.status' | translate }}</th>
+          <th class="text-right">{{ 'academic.actions' | translate }}</th>
+        </tr>
+      </ng-template>
+      <ng-template pTemplate="body" let-item>
+        <tr>
+          <!-- Departments -->
+          <ng-container *ngIf="activeTab === 'departments'">
+            <td class="font-medium">{{ getLocalizedField(item, 'name') }}</td>
+            <td><p-tag [value]="item.code" styleClass="bg-transparent border border-border text-foreground"></p-tag></td>
+            <td>
+              <p-tag *ngIf="item.is_active" [value]="'academic.active' | translate" severity="success" styleClass="bg-green-500/10 text-green-500 hover:bg-green-500/20 border-0"></p-tag>
+              <p-tag *ngIf="!item.is_active" [value]="'academic.inactive' | translate" severity="danger" styleClass="border-0"></p-tag>
+            </td>
+          </ng-container>
+
+          <!-- Academic Groups -->
+          <ng-container *ngIf="activeTab === 'academic_groups'">
+            <td class="font-medium">{{ getLocalizedField(item, 'name') }}</td>
+            <td class="text-xs font-mono text-muted-foreground">{{ item.department }}</td>
+          </ng-container>
+
+          <!-- Semesters -->
+          <ng-container *ngIf="activeTab === 'semesters'">
+            <td class="font-medium">{{ getLocalizedField(item, 'name') }}</td>
+            <td class="text-xs font-mono text-muted-foreground">{{ item.academic_group || ('academic.global' | translate) }}</td>
+            <td>{{ item.start_date }}</td>
+            <td>{{ item.end_date }}</td>
+            <td>
+              <p-tag *ngIf="item.is_active" [value]="'academic.active' | translate" severity="success" styleClass="bg-green-500/10 text-green-500 hover:bg-green-500/20 border-0"></p-tag>
+              <p-tag *ngIf="!item.is_active" [value]="'academic.inactive' | translate" severity="secondary" styleClass="bg-secondary text-secondary-foreground border-0"></p-tag>
+            </td>
+          </ng-container>
+
+          <td class="text-right">
+            <button pButton pRipple type="button" icon="pi pi-pencil" class="p-button-rounded p-button-text p-button-sm" (click)="handleEdit(item)"></button>
+          </td>
+        </tr>
+      </ng-template>
+      <ng-template pTemplate="emptymessage">
+        <tr>
+          <td [attr.colspan]="activeTab === 'departments' ? 4 : (activeTab === 'academic_groups' ? 3 : 6)" class="text-center py-12 text-muted-foreground">
+            {{ 'academic.no_records' | translate }}
+          </td>
+        </tr>
+      </ng-template>
+    </p-table>
+  </div>
+</div>
+
+<p-dialog [(visible)]="showDialog" [modal]="true" [style]="{ width: '400px' }" [header]="(editingItem ? 'academic.edit' : 'academic.add_new') | translate" (onHide)="hideDialog()">
+  
+  <!-- Department Form -->
+  <form *ngIf="activeTab === 'departments'" [formGroup]="deptForm" (ngSubmit)="saveItem()" class="flex flex-col gap-4 mt-2" [dir]="translate.currentLang() === 'ar' ? 'rtl' : 'ltr'">
+    <div class="flex flex-col gap-2">
+      <label class="font-medium text-sm">{{ 'academic.en_name' | translate }} *</label>
+      <input pInputText formControlName="en_name" class="w-full bg-background" />
+    </div>
+    <div class="flex flex-col gap-2">
+      <label class="font-medium text-sm">{{ 'academic.ar_name' | translate }} *</label>
+      <input pInputText formControlName="ar_name" class="w-full bg-background" />
+    </div>
+    <div class="flex flex-col gap-2">
+      <label class="font-medium text-sm">{{ 'academic.code' | translate }} *</label>
+      <input pInputText formControlName="code" class="w-full bg-background" />
+    </div>
+    <div class="flex items-center gap-2 mt-2">
+      <p-checkbox formControlName="is_active" [binary]="true" inputId="dept_is_active"></p-checkbox>
+      <label for="dept_is_active" class="text-sm font-medium">{{ 'academic.is_active' | translate }}</label>
+    </div>
+    <div class="flex justify-end gap-3 mt-4 pt-4 border-t">
+      <button pButton type="button" variant="text" class="p-button-text text-muted-foreground" (click)="hideDialog()">{{ 'common.cancel' | translate }}</button>
+      <button pButton type="submit" class="p-button-primary flex gap-2 items-center" [disabled]="deptForm.invalid || isSubmitting">
+        <i *ngIf="isSubmitting" class="pi pi-spin pi-spinner text-sm"></i> <span>{{ 'common.save' | translate }}</span>
+      </button>
+    </div>
+  </form>
+
+  <!-- Academic Group Form -->
+  <form *ngIf="activeTab === 'academic_groups'" [formGroup]="groupForm" (ngSubmit)="saveItem()" class="flex flex-col gap-4 mt-2" [dir]="translate.currentLang() === 'ar' ? 'rtl' : 'ltr'">
+    <div class="flex flex-col gap-2">
+      <label class="font-medium text-sm">{{ 'academic.en_name' | translate }} *</label>
+      <input pInputText formControlName="en_name" class="w-full bg-background" />
+    </div>
+    <div class="flex flex-col gap-2">
+      <label class="font-medium text-sm">{{ 'academic.ar_name' | translate }} *</label>
+      <input pInputText formControlName="ar_name" class="w-full bg-background" />
+    </div>
+    <div class="flex flex-col gap-2">
+      <label class="font-medium text-sm">{{ 'academic.department' | translate }} *</label>
+      <p-select [options]="departmentsList" formControlName="department" optionLabel="en_name" optionValue="id" [placeholder]="'academic.select_department' | translate" styleClass="w-full" appendTo="body"></p-select>
+    </div>
+    <div class="flex justify-end gap-3 mt-4 pt-4 border-t">
+      <button pButton type="button" variant="text" class="p-button-text text-muted-foreground" (click)="hideDialog()">{{ 'common.cancel' | translate }}</button>
+      <button pButton type="submit" class="p-button-primary flex gap-2 items-center" [disabled]="groupForm.invalid || isSubmitting">
+        <i *ngIf="isSubmitting" class="pi pi-spin pi-spinner text-sm"></i> <span>{{ 'common.save' | translate }}</span>
+      </button>
+    </div>
+  </form>
+
+  <!-- Semester Form -->
+  <form *ngIf="activeTab === 'semesters'" [formGroup]="semesterForm" (ngSubmit)="saveItem()" class="flex flex-col gap-4 mt-2" [dir]="translate.currentLang() === 'ar' ? 'rtl' : 'ltr'">
+    <div class="flex flex-col gap-2">
+      <label class="font-medium text-sm">{{ 'academic.en_name' | translate }} *</label>
+      <input pInputText formControlName="en_name" class="w-full bg-background" />
+    </div>
+    <div class="flex flex-col gap-2">
+      <label class="font-medium text-sm">{{ 'academic.ar_name' | translate }} *</label>
+      <input pInputText formControlName="ar_name" class="w-full bg-background" />
+    </div>
+    <div class="flex flex-col gap-2">
+      <label class="font-medium text-sm">{{ 'academic.academic_group' | translate }} *</label>
+      <p-select [options]="groupsList" formControlName="academic_group" optionLabel="en_name" optionValue="id" [placeholder]="'academic.select_group' | translate" styleClass="w-full" appendTo="body"></p-select>
+    </div>
+    <div class="grid grid-cols-2 gap-4">
+      <div class="flex flex-col gap-2">
+        <label class="font-medium text-sm">{{ 'academic.start_date' | translate }} *</label>
+        <input type="date" formControlName="start_date" class="w-full border p-2 rounded bg-background text-sm" />
+      </div>
+      <div class="flex flex-col gap-2">
+        <label class="font-medium text-sm">{{ 'academic.end_date' | translate }} *</label>
+        <input type="date" formControlName="end_date" class="w-full border p-2 rounded bg-background text-sm" />
+      </div>
+    </div>
+    <div class="flex items-center gap-2 mt-2">
+      <p-checkbox formControlName="is_active" [binary]="true" inputId="sem_is_active"></p-checkbox>
+      <label for="sem_is_active" class="text-sm font-medium">{{ 'academic.is_active' | translate }}</label>
+    </div>
+    <div class="flex justify-end gap-3 mt-4 pt-4 border-t">
+      <button pButton type="button" variant="text" class="p-button-text text-muted-foreground" (click)="hideDialog()">{{ 'common.cancel' | translate }}</button>
+      <button pButton type="submit" class="p-button-primary flex gap-2 items-center" [disabled]="semesterForm.invalid || isSubmitting">
+        <i *ngIf="isSubmitting" class="pi pi-spin pi-spinner text-sm"></i> <span>{{ 'common.save' | translate }}</span>
+      </button>
+    </div>
+  </form>
+
+</p-dialog>

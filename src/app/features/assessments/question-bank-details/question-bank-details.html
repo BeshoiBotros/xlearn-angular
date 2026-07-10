@@ -1,0 +1,132 @@
+<div class="flex flex-col gap-6 w-full max-w-7xl mx-auto pb-12" [dir]="translate.currentLang() === 'ar' ? 'rtl' : 'ltr'">
+  
+  <div *ngIf="isLoading" class="flex justify-center py-12">
+    <i class="pi pi-spin pi-spinner text-primary text-4xl"></i>
+  </div>
+
+  <ng-container *ngIf="!isLoading && bank">
+    <!-- Header -->
+    <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 bg-muted/30 p-6 rounded-xl border">
+      <div class="flex items-center gap-4">
+        <a routerLink="/question-banks" class="p-2 hover:bg-muted rounded-full transition-colors">
+          <i class="pi pi-arrow-left text-xl" [ngClass]="{'pi-arrow-right': translate.currentLang() === 'ar'}"></i>
+        </a>
+        <div>
+          <h1 class="text-3xl font-bold flex items-center gap-2">
+            <i class="pi pi-database text-primary text-3xl"></i> 
+            {{ getLocalizedField(bank, 'name') }}
+          </h1>
+          <p class="text-muted-foreground mt-1">{{ 'question_banks.course' | translate }}: {{ bank.course_name }}</p>
+        </div>
+      </div>
+      <button *ngIf="canManage()" pButton type="button" class="p-button-primary shadow-sm flex gap-2" (click)="handleCreateQuestion()">
+        <i class="pi pi-plus text-sm"></i> {{ 'question_banks.add_question' | translate }}
+      </button>
+    </div>
+
+    <!-- Questions List -->
+    <div *ngIf="!bank.questions || bank.questions.length === 0" class="text-center py-20 border rounded-xl bg-card border-dashed">
+      <i class="pi pi-question-circle mx-auto text-muted-foreground/30 text-5xl mb-4"></i>
+      <h2 class="text-2xl font-bold mb-2">{{ 'question_banks.no_questions' | translate }}</h2>
+      <p class="text-muted-foreground max-w-md mx-auto">{{ 'question_banks.no_questions_desc' | translate }}</p>
+    </div>
+
+    <div *ngIf="bank.questions && bank.questions.length > 0" class="flex flex-col gap-4">
+      <div *ngFor="let q of bank.questions; let i = index" class="border rounded-xl bg-card overflow-hidden">
+        <div class="p-4 bg-muted/10 border-b flex items-start justify-between">
+          <div class="flex items-start gap-3">
+            <span class="w-8 h-8 rounded-full bg-primary/10 text-primary flex items-center justify-center font-bold shrink-0">{{ i + 1 }}</span>
+            <div class="flex flex-col">
+              <span class="font-bold">{{ q.question }}</span>
+              <div class="flex gap-2 mt-2">
+                <p-tag [value]="q.question_type.toUpperCase()" severity="info" styleClass="text-xs"></p-tag>
+                <p-tag [value]="q.level | uppercase" severity="secondary" styleClass="text-xs"></p-tag>
+              </div>
+            </div>
+          </div>
+          <div class="flex gap-1 shrink-0">
+            <button *ngIf="canManage()" pButton type="button" icon="pi pi-plus" pTooltip="Add Option" class="p-button-rounded p-button-text p-button-success" (click)="handleCreateOption(q.id)"></button>
+            <button *ngIf="canManage()" pButton type="button" icon="pi pi-pencil" pTooltip="Edit Question" class="p-button-rounded p-button-text p-button-secondary" (click)="handleEditQuestion(q)"></button>
+            <button *ngIf="canManage()" pButton type="button" icon="pi pi-trash" pTooltip="Delete Question" class="p-button-rounded p-button-text p-button-danger" (click)="handleDeleteQuestion(q.id)"></button>
+          </div>
+        </div>
+        
+        <div class="p-4">
+          <!-- Options -->
+          <div *ngIf="!q.options || q.options.length === 0" class="text-sm text-muted-foreground italic py-2">
+            {{ 'question_banks.no_options' | translate }}
+          </div>
+
+          <div *ngIf="q.options && q.options.length > 0" class="flex flex-col gap-2">
+            <div *ngFor="let opt of q.options; let j = index" class="flex items-center justify-between p-3 rounded-lg border" [ngClass]="{'bg-green-500/10 border-green-500/30': opt.is_correct, 'bg-card': !opt.is_correct}">
+              <div class="flex items-center gap-3">
+                <span class="font-bold text-muted-foreground">{{ j + 1 }}.</span>
+                <span>{{ opt.option }}</span>
+                <i *ngIf="opt.is_correct" class="pi pi-check-circle text-green-500 ml-2" pTooltip="Correct Answer"></i>
+              </div>
+              <div class="flex items-center gap-1">
+                <button *ngIf="canManage()" pButton type="button" icon="pi pi-pencil" class="p-button-rounded p-button-text p-button-sm p-button-secondary" (click)="handleEditOption(opt, q.id)"></button>
+                <button *ngIf="canManage()" pButton type="button" icon="pi pi-trash" class="p-button-rounded p-button-text p-button-sm p-button-danger" (click)="handleDeleteOption(opt.id)"></button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </ng-container>
+
+  <!-- Question Dialog -->
+  <p-dialog [(visible)]="showQuestionDialog" [header]="(editingQuestion ? 'question_banks.edit_question' : 'question_banks.create_question') | translate" [modal]="true" [style]="{width: '50vw'}" [breakpoints]="{'960px': '75vw', '640px': '95vw'}" [draggable]="false" [resizable]="false">
+    <form [formGroup]="questionForm" (ngSubmit)="saveQuestion()" class="flex flex-col gap-4 mt-4">
+      
+      <div class="flex flex-col gap-2">
+        <label for="question" class="font-medium">{{ 'question_banks.question_text' | translate }}</label>
+        <textarea id="question" pTextarea formControlName="question" rows="3" class="w-full"></textarea>
+        <small class="text-red-500" *ngIf="questionForm.get('question')?.invalid && questionForm.get('question')?.touched">
+          {{ 'common.required_field' | translate }}
+        </small>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="flex flex-col gap-2">
+          <label for="question_type" class="font-medium">{{ 'question_banks.question_type' | translate }}</label>
+          <p-select [options]="questionTypes" formControlName="question_type" optionLabel="label" optionValue="value" class="w-full"></p-select>
+        </div>
+
+        <div class="flex flex-col gap-2">
+          <label for="level" class="font-medium">{{ 'question_banks.level' | translate }}</label>
+          <p-select [options]="questionLevels" formControlName="level" optionLabel="label" optionValue="value" class="w-full"></p-select>
+        </div>
+      </div>
+
+      <div class="flex justify-end gap-2 mt-6">
+        <button pButton type="button" [label]="'common.cancel' | translate" variant="outlined" class="p-button-outlined p-button-secondary" (click)="hideQuestionDialog()"></button>
+        <button pButton type="submit" [label]="'common.save' | translate" class="p-button-primary" [loading]="isSubmittingQuestion" [disabled]="questionForm.invalid"></button>
+      </div>
+    </form>
+  </p-dialog>
+
+  <!-- Option Dialog -->
+  <p-dialog [(visible)]="showOptionDialog" [header]="(editingOption ? 'question_banks.edit_option' : 'question_banks.create_option') | translate" [modal]="true" [style]="{width: '40vw'}" [breakpoints]="{'960px': '60vw', '640px': '95vw'}" [draggable]="false" [resizable]="false">
+    <form [formGroup]="optionForm" (ngSubmit)="saveOption()" class="flex flex-col gap-4 mt-4">
+      
+      <div class="flex flex-col gap-2">
+        <label for="option" class="font-medium">{{ 'question_banks.option_text' | translate }}</label>
+        <textarea id="option" pTextarea formControlName="option" rows="2" class="w-full"></textarea>
+        <small class="text-red-500" *ngIf="optionForm.get('option')?.invalid && optionForm.get('option')?.touched">
+          {{ 'common.required_field' | translate }}
+        </small>
+      </div>
+
+      <div class="flex items-center gap-2 mt-2">
+        <p-checkbox formControlName="is_correct" [binary]="true" inputId="is_correct"></p-checkbox>
+        <label for="is_correct" class="font-medium cursor-pointer">{{ 'question_banks.is_correct' | translate }}</label>
+      </div>
+
+      <div class="flex justify-end gap-2 mt-6">
+        <button pButton type="button" [label]="'common.cancel' | translate" variant="outlined" class="p-button-outlined p-button-secondary" (click)="hideOptionDialog()"></button>
+        <button pButton type="submit" [label]="'common.save' | translate" class="p-button-primary" [loading]="isSubmittingOption" [disabled]="optionForm.invalid"></button>
+      </div>
+    </form>
+  </p-dialog>
+</div>

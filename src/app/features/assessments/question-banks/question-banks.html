@@ -1,0 +1,99 @@
+<div class="flex flex-col gap-6 w-full max-w-7xl mx-auto pb-12" [dir]="translate.currentLang() === 'ar' ? 'rtl' : 'ltr'">
+  <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 bg-muted/30 p-6 rounded-xl border">
+    <div>
+      <h1 class="text-3xl font-bold flex items-center gap-2">
+        <i class="pi pi-database text-primary text-3xl"></i> 
+        {{ 'question_banks.title' | translate }}
+      </h1>
+      <p class="text-muted-foreground mt-1">{{ 'question_banks.subtitle' | translate }}</p>
+    </div>
+    <button *ngIf="canManage()" pButton type="button" class="p-button-primary shadow-sm flex gap-2" (click)="handleCreate()">
+      <i class="pi pi-plus text-sm"></i> {{ 'question_banks.create' | translate }}
+    </button>
+  </div>
+
+  <div *ngIf="isLoading" class="flex h-[50vh] items-center justify-center">
+    <i class="pi pi-spin pi-spinner text-primary text-4xl"></i>
+  </div>
+
+  <div *ngIf="!isLoading && banks.length === 0" class="text-center py-20 border rounded-xl bg-card border-dashed">
+    <i class="pi pi-database mx-auto text-muted-foreground/30 text-5xl mb-4"></i>
+    <h2 class="text-2xl font-bold mb-2">{{ 'question_banks.no_banks' | translate }}</h2>
+    <p class="text-muted-foreground max-w-md mx-auto mb-6">{{ 'question_banks.no_banks_desc' | translate }}</p>
+    <button *ngIf="canManage()" pButton type="button" variant="outlined" class="p-button-outlined p-button-secondary p-button-lg flex gap-2 mx-auto" (click)="handleCreate()">
+      <i class="pi pi-plus"></i> {{ 'question_banks.create_first' | translate }}
+    </button>
+  </div>
+
+  <div *ngIf="!isLoading && banks.length > 0" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+    <div *ngFor="let bank of banks" class="group border rounded-xl bg-card overflow-hidden hover:shadow-md transition-all hover:border-primary/50 flex flex-col h-full">
+      <div class="p-6 flex-1">
+        <div class="flex items-center justify-between mb-4">
+          <div class="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center text-primary">
+            <i class="pi pi-database text-xl"></i>
+          </div>
+          <span class="text-xs text-muted-foreground flex items-center gap-1">
+            <i class="pi pi-calendar text-xs"></i> {{ bank.created_at | date:'MMM dd, yyyy' }}
+          </span>
+        </div>
+        <h3 class="text-xl font-bold mb-2 group-hover:text-primary transition-colors">
+          {{ getLocalizedField(bank, 'name') || bank.course_name + ('question_banks.bank_suffix' | translate) }}
+        </h3>
+        <div class="flex flex-col gap-2 mt-4 text-sm text-muted-foreground">
+          <span class="flex items-center gap-2 font-medium">
+            <span class="w-2 h-2 rounded-full bg-blue-500"></span> 
+            {{ 'question_banks.course' | translate }} {{ bank.course_name }}
+          </span>
+          <span class="flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-green-500"></span> 
+            {{ 'question_banks.instructor' | translate }} {{ bank.instructor_name }}
+          </span>
+        </div>
+      </div>
+      <div class="p-4 border-t bg-muted/10 flex items-center justify-between gap-2 mt-auto">
+        <a [routerLink]="['/question-banks', bank.slug]" class="flex-1">
+          <button pButton type="button" class="p-button-text w-full flex justify-center group-hover:bg-primary group-hover:text-primary-foreground transition-all">
+            {{ 'question_banks.manage_questions' | translate }}
+          </button>
+        </a>
+        <button *ngIf="canManage()" pButton type="button" icon="pi pi-pencil" class="p-button-rounded p-button-text p-button-sm text-blue-500" (click)="handleEdit(bank)"></button>
+      </div>
+    </div>
+  </div>
+
+  <p-dialog [(visible)]="showDialog" [header]="(editingBank ? 'question_banks.edit_bank' : 'question_banks.create_bank') | translate" [modal]="true" [style]="{width: '50vw'}" [breakpoints]="{'960px': '75vw', '640px': '95vw'}" [draggable]="false" [resizable]="false">
+    <form [formGroup]="bankForm" (ngSubmit)="saveBank()" class="flex flex-col gap-4 mt-4">
+      
+      <div class="flex flex-col gap-2">
+        <label for="course_slug" class="font-medium">{{ 'courses.course' | translate }}</label>
+        <p-select [options]="courses" formControlName="course_slug" optionLabel="en_name" optionValue="slug" [placeholder]="'courses.select_course' | translate" class="w-full"></p-select>
+        <small class="text-red-500" *ngIf="bankForm.get('course_slug')?.invalid && bankForm.get('course_slug')?.touched">
+          {{ 'common.required_field' | translate }}
+        </small>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="flex flex-col gap-2">
+          <label for="ar_name" class="font-medium">{{ 'courses.ar_name' | translate }}</label>
+          <input id="ar_name" type="text" pInputText formControlName="ar_name" class="w-full" />
+          <small class="text-red-500" *ngIf="bankForm.get('ar_name')?.invalid && bankForm.get('ar_name')?.touched">
+            {{ 'common.required_field' | translate }}
+          </small>
+        </div>
+
+        <div class="flex flex-col gap-2">
+          <label for="en_name" class="font-medium">{{ 'courses.en_name' | translate }}</label>
+          <input id="en_name" type="text" pInputText formControlName="en_name" class="w-full" />
+          <small class="text-red-500" *ngIf="bankForm.get('en_name')?.invalid && bankForm.get('en_name')?.touched">
+            {{ 'common.required_field' | translate }}
+          </small>
+        </div>
+      </div>
+
+      <div class="flex justify-end gap-2 mt-6">
+        <button pButton type="button" [label]="'common.cancel' | translate" variant="outlined" class="p-button-outlined p-button-secondary" (click)="hideDialog()"></button>
+        <button pButton type="submit" [label]="'common.save' | translate" class="p-button-primary" [loading]="isSubmitting" [disabled]="bankForm.invalid"></button>
+      </div>
+    </form>
+  </p-dialog>
+</div>

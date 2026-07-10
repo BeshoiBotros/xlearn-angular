@@ -1,0 +1,131 @@
+<div class="flex flex-col gap-6 w-full max-w-7xl mx-auto pb-12" [dir]="translate.currentLang() === 'ar' ? 'rtl' : 'ltr'">
+  
+  <div *ngIf="isLoading" class="flex justify-center py-12">
+    <i class="pi pi-spin pi-spinner text-primary text-4xl"></i>
+  </div>
+
+  <ng-container *ngIf="!isLoading && quiz">
+    <!-- Header -->
+    <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 bg-muted/30 p-6 rounded-xl border">
+      <div class="flex items-center gap-4">
+        <a routerLink="/quizzes" class="p-2 hover:bg-muted rounded-full transition-colors">
+          <i class="pi pi-arrow-left text-xl" [ngClass]="{'pi-arrow-right': translate.currentLang() === 'ar'}"></i>
+        </a>
+        <div>
+          <h1 class="text-3xl font-bold flex items-center gap-2">
+            <i class="pi pi-check-square text-primary text-3xl"></i> 
+            {{ getLocalizedField(quiz, 'name') }}
+          </h1>
+          <div class="flex items-center gap-4 text-sm text-muted-foreground mt-2">
+            <span class="flex items-center gap-1"><i class="pi pi-clock"></i> {{ quiz.duration_per_minutes }} {{ 'quizzes.mins' | translate }}</span>
+            <span class="flex items-center gap-1"><i class="pi pi-star text-yellow-500"></i> {{ getTotalMarks() }} {{ 'quizzes.total_marks' | translate }}</span>
+          </div>
+        </div>
+      </div>
+      <button *ngIf="canManage()" pButton type="button" class="p-button-primary shadow-sm flex gap-2" (click)="handleOpenImport()">
+        <i class="pi pi-cloud-download text-sm"></i> {{ 'quizzes.import_questions' | translate }}
+      </button>
+    </div>
+
+    <!-- Assigned Questions List -->
+    <div *ngIf="!quiz.quiz_question_marks || quiz.quiz_question_marks.length === 0" class="text-center py-20 border rounded-xl bg-card border-dashed">
+      <i class="pi pi-question-circle mx-auto text-muted-foreground/30 text-5xl mb-4"></i>
+      <h2 class="text-2xl font-bold mb-2">{{ 'quizzes.no_questions' | translate }}</h2>
+      <p class="text-muted-foreground max-w-md mx-auto">{{ 'quizzes.no_questions_desc' | translate }}</p>
+    </div>
+
+    <div *ngIf="quiz.quiz_question_marks && quiz.quiz_question_marks.length > 0" class="flex flex-col gap-4">
+      <div *ngFor="let qm of quiz.quiz_question_marks; let i = index" class="border rounded-xl bg-card p-4 flex flex-col md:flex-row gap-4 items-start md:items-center justify-between hover:border-primary/50 transition-colors">
+        
+        <div class="flex items-start gap-4 flex-1">
+          <div class="w-10 h-10 shrink-0 rounded-full bg-primary/10 text-primary flex items-center justify-center font-bold">{{ i + 1 }}</div>
+          <div class="flex flex-col gap-1">
+            <span class="font-bold text-lg">{{ qm.question.question }}</span>
+            <div class="flex items-center gap-2 text-sm text-muted-foreground mt-1">
+              <p-tag [value]="qm.question.question_type.toUpperCase()" severity="info" styleClass="text-xs"></p-tag>
+              <p-tag [value]="qm.question.level | uppercase" severity="secondary" styleClass="text-xs"></p-tag>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-4 bg-muted/20 p-2 rounded-lg border">
+          <div class="flex flex-col items-center px-4 border-r">
+            <span class="text-xs text-muted-foreground">{{ 'quizzes.mark' | translate }}</span>
+            <span class="font-bold text-xl text-primary">{{ qm.mark }}</span>
+          </div>
+          <div class="flex items-center gap-1">
+            <button *ngIf="canManage()" pButton type="button" icon="pi pi-pencil" pTooltip="Edit Mark" class="p-button-rounded p-button-text p-button-secondary" (click)="handleEditMark(qm)"></button>
+            <button *ngIf="canManage()" pButton type="button" icon="pi pi-times" pTooltip="Remove from Quiz" class="p-button-rounded p-button-text p-button-danger" (click)="handleRemoveQuestion(qm)"></button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </ng-container>
+
+  <!-- Import Questions Dialog -->
+  <p-dialog [(visible)]="showImportDialog" [header]="'quizzes.import_questions' | translate" [modal]="true" [style]="{width: '70vw'}" [breakpoints]="{'960px': '85vw', '640px': '95vw'}" [draggable]="false" [resizable]="false">
+    <div class="flex flex-col gap-6 mt-4">
+      
+      <div class="flex flex-col gap-2">
+        <label class="font-medium">{{ 'quizzes.select_bank' | translate }}</label>
+        <p-select [options]="banks" [(ngModel)]="selectedBankSlug" (onChange)="onBankSelect($event)" optionLabel="en_name" optionValue="slug" [placeholder]="'quizzes.select_bank_placeholder' | translate" class="w-full"></p-select>
+      </div>
+
+      <div *ngIf="selectedBankSlug && availableQuestions.length === 0" class="text-center py-8 text-muted-foreground">
+        {{ 'quizzes.no_available_questions' | translate }}
+      </div>
+
+      <div *ngIf="selectedBankSlug && availableQuestions.length > 0" class="flex flex-col gap-4">
+        <div class="bg-muted/20 p-4 rounded-lg border">
+          <h3 class="font-bold mb-4">{{ 'quizzes.available_questions' | translate }}</h3>
+          <p-table [value]="availableQuestions" [(selection)]="selectedQuestions" dataKey="id" [scrollable]="true" scrollHeight="300px" styleClass="p-datatable-sm">
+            <ng-template pTemplate="header">
+              <tr>
+                <th style="width: 4rem">
+                  <p-tableHeaderCheckbox></p-tableHeaderCheckbox>
+                </th>
+                <th>{{ 'question_banks.question_text' | translate }}</th>
+                <th>{{ 'question_banks.question_type' | translate }}</th>
+                <th>{{ 'question_banks.level' | translate }}</th>
+              </tr>
+            </ng-template>
+            <ng-template pTemplate="body" let-q>
+              <tr>
+                <td>
+                  <p-tableCheckbox [value]="q"></p-tableCheckbox>
+                </td>
+                <td class="max-w-md truncate" [title]="q.question">{{ q.question }}</td>
+                <td><p-tag [value]="q.question_type.toUpperCase()" severity="info"></p-tag></td>
+                <td><p-tag [value]="q.level | uppercase" severity="secondary"></p-tag></td>
+              </tr>
+            </ng-template>
+          </p-table>
+        </div>
+
+        <form [formGroup]="importForm" class="flex items-end gap-4 mt-2">
+          <div class="flex flex-col gap-2 flex-1">
+            <label for="mark" class="font-medium">{{ 'quizzes.default_mark' | translate }}</label>
+            <input id="mark" type="number" pInputText formControlName="mark" min="0.5" step="0.5" class="w-full" />
+          </div>
+          <button pButton type="button" [label]="'common.import' | translate" class="p-button-primary mb-[2px]" [disabled]="selectedQuestions.length === 0 || importForm.invalid" [loading]="isSubmittingImport" (click)="importSelectedQuestions()"></button>
+        </form>
+      </div>
+
+    </div>
+  </p-dialog>
+
+  <!-- Edit Mark Dialog -->
+  <p-dialog [(visible)]="showMarkDialog" [header]="'quizzes.edit_mark' | translate" [modal]="true" [style]="{width: '30vw'}" [breakpoints]="{'960px': '50vw', '640px': '90vw'}" [draggable]="false" [resizable]="false">
+    <form [formGroup]="markForm" (ngSubmit)="saveMark()" class="flex flex-col gap-4 mt-4">
+      <div class="flex flex-col gap-2">
+        <label for="edit_mark" class="font-medium">{{ 'quizzes.mark' | translate }}</label>
+        <input id="edit_mark" type="number" pInputText formControlName="mark" min="0.5" step="0.5" class="w-full" />
+      </div>
+      <div class="flex justify-end gap-2 mt-4">
+        <button pButton type="button" [label]="'common.cancel' | translate" variant="outlined" class="p-button-outlined p-button-secondary" (click)="hideMarkDialog()"></button>
+        <button pButton type="submit" [label]="'common.save' | translate" class="p-button-primary" [disabled]="markForm.invalid"></button>
+      </div>
+    </form>
+  </p-dialog>
+
+</div>

@@ -1,0 +1,109 @@
+<div *ngIf="isLoading" class="flex h-[50vh] items-center justify-center">
+  <i class="pi pi-spin pi-spinner text-primary text-4xl"></i>
+</div>
+
+<div *ngIf="!isLoading" class="w-full pb-12" [dir]="translate.currentLang() === 'ar' ? 'rtl' : 'ltr'">
+  
+  <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+    <!-- Courses -->
+    <div *ngIf="kpiData?.total_courses !== undefined" class="bg-card border rounded-xl p-4 flex items-center gap-4 shadow-sm hover:shadow-md transition-shadow">
+      <div class="bg-primary/10 p-3 rounded-lg text-primary">
+        <i class="pi pi-book text-2xl"></i>
+      </div>
+      <div>
+        <p class="text-sm text-muted-foreground">{{ 'dashboard.total_courses' | translate }}</p>
+        <p class="text-2xl font-bold">{{ kpiData!.total_courses }}</p>
+      </div>
+    </div>
+
+    <!-- Enrollments -->
+    <div *ngIf="kpiData?.total_enrollments !== undefined" class="bg-card border rounded-xl p-4 flex items-center gap-4 shadow-sm hover:shadow-md transition-shadow">
+      <div class="bg-blue-500/10 p-3 rounded-lg text-blue-500">
+        <i class="pi pi-users text-2xl"></i>
+      </div>
+      <div>
+        <p class="text-sm text-muted-foreground">{{ 'dashboard.total_enrollments' | translate }}</p>
+        <p class="text-2xl font-bold">{{ kpiData!.total_enrollments }}</p>
+      </div>
+    </div>
+
+    <!-- Active Students -->
+    <div *ngIf="kpiData?.active_students !== undefined" class="bg-card border rounded-xl p-4 flex items-center gap-4 shadow-sm hover:shadow-md transition-shadow">
+      <div class="bg-green-500/10 p-3 rounded-lg text-green-500">
+        <i class="pi pi-user text-2xl"></i>
+      </div>
+      <div>
+        <p class="text-sm text-muted-foreground">{{ 'dashboard.active_students' | translate }}</p>
+        <p class="text-2xl font-bold">{{ kpiData!.active_students }}</p>
+      </div>
+    </div>
+
+    <!-- Revenue -->
+    <div *ngIf="kpiData?.total_revenue !== undefined" class="bg-card border rounded-xl p-4 flex items-center gap-4 shadow-sm hover:shadow-md transition-shadow">
+      <div class="bg-yellow-500/10 p-3 rounded-lg text-yellow-500">
+        <i class="pi pi-dollar text-2xl"></i>
+      </div>
+      <div>
+        <p class="text-sm text-muted-foreground">{{ 'dashboard.total_revenue' | translate }}</p>
+        <p class="text-2xl font-bold">${{ kpiData!.total_revenue | number }}</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="flex flex-col gap-4 p-6 bg-card w-full mx-auto rounded-xl border shadow-sm mt-4">
+    <span class="font-bold text-xl">{{ 'dashboard.quick_actions' | translate }}</span>
+    
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mt-2">
+      <div *ngIf="['ORGANIZATION_ADMIN', 'SUPER_ADMIN', 'DOCTOR', 'ASSISTANT'].includes(getRole() || '')" 
+           class="bg-background gap-3 flex items-center rounded-lg border p-4 hover:border-primary/50 cursor-pointer transition-colors group" 
+           (click)="openCreateCourseModal()">
+        <div class="bg-primary/10 p-3 rounded-lg text-primary group-hover:bg-primary group-hover:text-primary-foreground transition-colors">
+          <i class="pi pi-book text-xl"></i>
+        </div>
+        <div class="flex flex-col flex-1">
+          <span class="font-bold text-base leading-tight">{{ 'dashboard.manage_courses' | translate }}</span>
+          <span class="text-muted-foreground text-xs">{{ 'dashboard.manage_courses_desc' | translate }}</span>
+        </div>
+        <i class="pi pi-arrow-up-right text-muted-foreground group-hover:text-primary transition-colors"></i>
+      </div>
+
+      <div class="bg-background gap-3 flex items-center rounded-lg border p-4 hover:border-primary/50 cursor-pointer transition-colors group" 
+           (click)="openAddStudentsModal()">
+        <div class="bg-blue-500/10 p-3 rounded-lg text-blue-500 group-hover:bg-blue-500 group-hover:text-white transition-colors">
+          <i class="pi pi-user-plus text-xl"></i>
+        </div>
+        <div class="flex flex-col flex-1">
+          <span class="font-bold text-base leading-tight">{{ 'dashboard.add_students' | translate }}</span>
+          <span class="text-muted-foreground text-xs">{{ 'dashboard.add_students_desc' | translate }}</span>
+        </div>
+        <i class="pi pi-arrow-up-right text-muted-foreground group-hover:text-blue-500 transition-colors"></i>
+      </div>
+
+      <div *ngIf="['ORGANIZATION_ADMIN', 'SUPER_ADMIN', 'SALES_ADMIN'].includes(getRole() || '')" 
+           class="bg-background gap-3 flex items-center rounded-lg border p-4 hover:border-primary/50 cursor-pointer transition-colors group" 
+           (click)="openUsers()">
+        <div class="bg-purple-500/10 p-3 rounded-lg text-purple-500 group-hover:bg-purple-500 group-hover:text-white transition-colors">
+          <i class="pi pi-users text-xl"></i>
+        </div>
+        <div class="flex flex-col flex-1">
+          <span class="font-bold text-base leading-tight">{{ 'dashboard.manage_users' | translate }}</span>
+          <span class="text-muted-foreground text-xs">{{ 'dashboard.manage_users_desc' | translate }}</span>
+        </div>
+        <i class="pi pi-arrow-up-right text-muted-foreground group-hover:text-purple-500 transition-colors"></i>
+      </div>
+
+      <div class="bg-background gap-3 flex items-center rounded-lg border p-4 hover:border-primary/50 cursor-pointer transition-colors group" 
+           (click)="openReports()">
+        <div class="bg-yellow-500/10 p-3 rounded-lg text-yellow-500 group-hover:bg-yellow-500 group-hover:text-white transition-colors">
+          <i class="pi pi-chart-line text-xl"></i>
+        </div>
+        <div class="flex flex-col flex-1">
+          <span class="font-bold text-base leading-tight">{{ 'dashboard.view_analytics' | translate }}</span>
+          <span class="text-muted-foreground text-xs">{{ 'dashboard.view_analytics_desc' | translate }}</span>
+        </div>
+        <i class="pi pi-arrow-up-right text-muted-foreground group-hover:text-yellow-500 transition-colors"></i>
+      </div>
+    </div>
+  </div>
+
+</div>

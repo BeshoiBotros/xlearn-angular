@@ -1,0 +1,111 @@
+<div class="min-h-screen flex items-center justify-center bg-muted/40 p-4" [dir]="translate.currentLang() === 'ar' ? 'rtl' : 'ltr'">
+  
+  <div *ngIf="step === 'loading'" class="flex items-center justify-center">
+    <i class="pi pi-spin pi-spinner text-primary text-4xl"></i>
+  </div>
+
+  <div *ngIf="step !== 'loading'" class="w-full max-w-md bg-card shadow-lg border-2 rounded-xl">
+    <div class="space-y-1 text-center p-6 pb-2">
+      <h3 class="text-3xl font-bold tracking-tight">{{ 'login.title' | translate }}</h3>
+      <p class="text-sm text-muted-foreground">
+        {{ step === 'select-org' ? ('login.select_org_desc' | translate) : ('login.enter_creds_desc' | translate) }}
+      </p>
+    </div>
+    
+    <!-- Select Org Step -->
+    <form *ngIf="step === 'select-org'" (submit)="handleOrgSelect($event)" class="p-6 pt-4">
+      <div class="space-y-4">
+        <div *ngIf="error" class="p-3 bg-destructive/10 border border-destructive/20 text-destructive rounded-md flex items-center gap-2 text-sm">
+          <i class="pi pi-exclamation-circle"></i>
+          {{ error }}
+        </div>
+        
+        <div class="space-y-2">
+          <label class="text-sm font-medium leading-none">{{ 'login.org_label' | translate }}</label>
+          <p-select 
+            [options]="organizations" 
+            [(ngModel)]="selectedOrgDomain" 
+            name="selectedOrgDomain"
+            [disabled]="isFetchingOrgs"
+            optionLabel="en_name" 
+            optionValue="domain" 
+            [placeholder]="isFetchingOrgs ? ('login.loading' | translate) : ('login.select_org_placeholder' | translate)"
+            styleClass="w-full"
+            [virtualScroll]="false"
+            [showClear]="false">
+            <ng-template let-org pTemplate="item">
+              <div>{{ getLocalizedField(org, 'name') }}</div>
+            </ng-template>
+            <ng-template let-org pTemplate="selectedItem">
+              <div>{{ getLocalizedField(org, 'name') }}</div>
+            </ng-template>
+          </p-select>
+          <div class="text-xs text-red-500 mt-2">
+            Debug: isFetching = {{ isFetchingOrgs }}, orgs = {{ organizations?.length || 0 }}
+          </div>
+        </div>
+      </div>
+      
+      <div class="mt-6">
+        <button type="submit" class="w-full inline-flex items-center justify-center rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 bg-primary text-primary-foreground shadow hover:bg-primary/90 h-9 px-4 py-2" [disabled]="!selectedOrgDomain || isFetchingOrgs">
+          {{ 'login.continue_btn' | translate }}
+        </button>
+      </div>
+    </form>
+
+    <!-- Login Step -->
+    <form *ngIf="step === 'login'" (submit)="handleLogin($event)" class="p-6 pt-4">
+      <div class="space-y-4">
+        <div *ngIf="error" class="p-3 bg-destructive/10 border border-destructive/20 text-destructive rounded-md flex items-center gap-2 text-sm">
+          <i class="pi pi-exclamation-circle"></i>
+          {{ error }}
+        </div>
+        
+        <div class="space-y-2">
+          <label for="username" class="text-sm font-medium leading-none">{{ 'login.username' | translate }}</label>
+          <input 
+            id="username" 
+            name="username"
+            type="text" 
+            placeholder="johndoe" 
+            [(ngModel)]="username"
+            required
+            class="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
+          />
+        </div>
+        
+        <div class="space-y-2 mb-4">
+          <div class="flex items-center justify-between">
+            <label for="password" class="text-sm font-medium leading-none">{{ 'login.password' | translate }}</label>
+            <a routerLink="/forgot-password" class="text-xs text-primary hover:underline" tabindex="-1">
+              {{ 'login.forgot_password' | translate }}
+            </a>
+          </div>
+          <input 
+            id="password" 
+            name="password"
+            type="password" 
+            [(ngModel)]="password"
+            required
+            class="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
+          />
+        </div>
+      </div>
+      
+      <div class="flex flex-col gap-3 mt-6">
+        <button type="submit" class="w-full inline-flex items-center justify-center rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 bg-primary text-primary-foreground shadow hover:bg-primary/90 h-9 px-4 py-2" [disabled]="isLoading">
+          <i *ngIf="isLoading" class="pi pi-spin pi-spinner mr-2"></i>
+          {{ 'login.sign_in' | translate }}
+        </button>
+        
+        <div *ngIf="getTenantDomain()" class="text-sm text-center text-muted-foreground w-full border-t border-border pt-3 mt-2">
+          {{ 'login.logging_into' | translate }} <strong>{{ getTenantDomain() }}</strong> <br/>
+          <button type="button" class="text-primary hover:underline mt-1 cursor-pointer" (click)="changeOrg()">
+            {{ 'login.change_org' | translate }}
+          </button>
+        </div>
+      </div>
+    </form>
+    
+  </div>
+</div>

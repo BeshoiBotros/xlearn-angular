@@ -1,0 +1,122 @@
+<div *ngIf="isLoading" class="flex h-[50vh] items-center justify-center">
+  <i class="pi pi-spin pi-spinner text-primary text-4xl"></i>
+</div>
+
+<div *ngIf="!isLoading" class="flex flex-col gap-6 w-full pb-8" [dir]="translate.currentLang() === 'ar' ? 'rtl' : 'ltr'">
+  <div class="flex flex-col">
+    <h2 class="text-2xl font-bold tracking-tight">{{ 'analytics.title' | translate }}</h2>
+    <p class="text-muted-foreground">{{ 'analytics.subtitle' | translate }}</p>
+  </div>
+
+  <!-- Top KPIs Row -->
+  <div class="flex gap-4 justify-between flex-wrap">
+    <p-card *ngIf="kpiData?.total_revenue !== undefined" styleClass="flex-1 min-w-[325px] hover:bg-primary/5 cursor-pointer transition-colors shadow-sm">
+      <div class="flex flex-col gap-2 p-2">
+        <div class="flex flex-row justify-between items-center">
+          <span class="text-muted-foreground font-medium text-sm">{{ 'analytics.total_revenue' | translate }}</span>
+          <i class="pi pi-dollar text-primary bg-primary/10 p-2 rounded text-xl"></i>
+        </div>
+        <span class="text-2xl font-bold">${{ kpiData!.total_revenue | number }}</span>
+      </div>
+    </p-card>
+
+    <p-card *ngIf="kpiData?.total_enrollments !== undefined || kpiData?.active_students !== undefined" styleClass="flex-1 min-w-[325px] hover:bg-primary/5 cursor-pointer transition-colors shadow-sm">
+      <div class="flex flex-col gap-2 p-2">
+        <div class="flex flex-row justify-between items-center">
+          <span class="text-muted-foreground font-medium text-sm">{{ 'analytics.total_enrollments' | translate }}</span>
+          <i class="pi pi-users text-primary bg-primary/10 p-2 rounded text-xl"></i>
+        </div>
+        <span class="text-2xl font-bold">{{ kpiData!.total_enrollments || kpiData!.active_students || 0 }}</span>
+      </div>
+    </p-card>
+
+    <p-card *ngIf="kpiData?.total_courses !== undefined" styleClass="flex-1 min-w-[325px] hover:bg-primary/5 cursor-pointer transition-colors shadow-sm">
+      <div class="flex flex-col gap-2 p-2">
+        <div class="flex flex-row justify-between items-center">
+          <span class="text-muted-foreground font-medium text-sm">{{ 'analytics.total_active_courses' | translate }}</span>
+          <i class="pi pi-chart-line text-primary bg-primary/10 p-2 rounded text-xl"></i>
+        </div>
+        <span class="text-2xl font-bold">{{ kpiData!.total_courses }}</span>
+      </div>
+    </p-card>
+  </div>
+
+  <!-- Main Charts Area -->
+  <div class="grid gap-4 grid-cols-1 lg:grid-cols-2">
+    <!-- Revenue Chart -->
+    <div class="bg-card border rounded-xl flex-1 w-full shadow-sm">
+      <div class="p-6 pb-2">
+        <h3 class="font-semibold leading-none tracking-tight text-lg">{{ 'analytics.revenue_overview' | translate }}</h3>
+        <p class="text-sm text-muted-foreground mt-1.5">{{ 'analytics.daily_revenue' | translate }}</p>
+      </div>
+      <div class="p-6 pt-0">
+        <div class="h-[300px] w-full mt-4">
+          <p-chart type="bar" [data]="revenueChartData" [options]="revenueChartOptions"></p-chart>
+        </div>
+      </div>
+      <div class="p-6 pt-0 flex flex-col items-start gap-2 text-sm border-t mt-4">
+        <div class="flex gap-2 font-medium leading-none mt-4">
+          {{ 'analytics.total_revenue_week' | translate }} ${{ getTotalRevenue() | number }}
+          <i class="pi pi-arrow-up-right text-green-500"></i>
+        </div>
+        <div class="leading-none text-muted-foreground">
+          {{ 'analytics.revenue_showing' | translate }}
+        </div>
+      </div>
+    </div>
+
+    <!-- Enrollment Chart -->
+    <div class="bg-card border rounded-xl flex-1 w-full shadow-sm">
+      <div class="p-6 pb-2">
+        <h3 class="font-semibold leading-none tracking-tight text-lg">{{ 'analytics.enrollments_trend' | translate }}</h3>
+        <p class="text-sm text-muted-foreground mt-1.5">{{ 'analytics.daily_enrollments' | translate }}</p>
+      </div>
+      <div class="p-6 pt-0">
+        <div class="h-[300px] w-full mt-4">
+          <p-chart type="line" [data]="enrollmentChartData" [options]="enrollmentChartOptions"></p-chart>
+        </div>
+      </div>
+      <div class="p-6 pt-0 flex flex-col items-start gap-2 text-sm border-t mt-4">
+        <div class="flex gap-2 font-medium leading-none mt-4">
+          {{ 'analytics.total_enrollments_week' | translate }} {{ getTotalWeeklyEnrollments() }}
+          <i class="pi pi-arrow-up-right text-blue-500"></i>
+        </div>
+        <div class="leading-none text-muted-foreground">
+          {{ 'analytics.enrollments_showing' | translate }}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bottom Row -->
+  <div class="grid gap-4 grid-cols-1 lg:grid-cols-3">
+    
+    <!-- Course Popularity Chart -->
+    <div class="lg:col-span-1 flex w-full">
+      <div class="bg-card border rounded-xl flex-1 w-full shadow-sm p-6 flex flex-col">
+        <div class="pb-4">
+          <h3 class="font-semibold leading-none tracking-tight text-lg">{{ 'analytics.course_distribution' | translate }}</h3>
+          <p class="text-sm text-muted-foreground mt-1.5">{{ 'analytics.course_distribution_desc' | translate }}</p>
+        </div>
+        <div class="flex-1 flex items-center justify-center min-h-[250px]">
+          <p-chart type="doughnut" [data]="popularityChartData" [options]="popularityChartOptions"></p-chart>
+        </div>
+      </div>
+    </div>
+
+    <!-- System Notice -->
+    <div class="lg:col-span-2 flex w-full">
+      <div class="w-full bg-card border rounded-xl p-6 flex flex-col gap-4 shadow-sm">
+        <div class="flex flex-col space-y-1.5">
+          <h3 class="font-semibold leading-none tracking-tight text-xl">{{ 'analytics.system_notice' | translate }}</h3>
+          <p class="text-sm text-muted-foreground">{{ 'analytics.system_notice_desc' | translate }}</p>
+        </div>
+        <div class="flex-1 flex items-center justify-center text-muted-foreground bg-muted/20 rounded-lg border border-dashed mt-4">
+          <!-- Empty state placeholder for now -->
+          {{ 'analytics.no_alerts' | translate }}
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>

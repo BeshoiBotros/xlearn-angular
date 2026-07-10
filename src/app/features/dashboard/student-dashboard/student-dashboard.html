@@ -1,0 +1,125 @@
+<div *ngIf="isLoading" class="flex h-[50vh] items-center justify-center">
+  <i class="pi pi-spin pi-spinner text-primary text-4xl"></i>
+</div>
+
+<div *ngIf="!isLoading && authService.user()?.role !== 'STUDENT'" class="text-center py-20 border rounded-xl bg-card border-dashed max-w-2xl mx-auto mt-12">
+  <i class="pi pi-book text-muted-foreground/30 text-5xl mb-4"></i>
+  <h2 class="text-2xl font-bold mb-2">{{ 'student_dashboard.title' | translate }}</h2>
+  <p class="text-muted-foreground">{{ 'student_dashboard.only_students' | translate }}</p>
+</div>
+
+<div *ngIf="!isLoading && authService.user()?.role === 'STUDENT'" class="flex flex-col gap-8 w-full max-w-7xl mx-auto pb-12" [dir]="translate.currentLang() === 'ar' ? 'rtl' : 'ltr'">
+  
+  <div class="bg-gradient-to-r from-primary/10 via-primary/5 to-transparent p-8 rounded-2xl border">
+    <h1 class="text-3xl font-bold mb-2">{{ 'student_dashboard.welcome_back' | translate }} {{ authService.user()?.username }}!</h1>
+    <p class="text-muted-foreground">{{ 'student_dashboard.overview_desc' | translate }}</p>
+    <div class="flex gap-4 mt-6">
+      <p-tag [value]="courses.length + ' ' + ('student_dashboard.enrolled_courses' | translate)" styleClass="bg-background text-base py-1 px-4 border border-border shadow-sm text-foreground">
+        <i class="pi pi-table mr-2 text-primary"></i>
+      </p-tag>
+      <p-tag [value]="totalPending + ' ' + ('student_dashboard.upcoming_deadlines' | translate)" styleClass="bg-background text-base py-1 px-4 border border-border shadow-sm text-foreground">
+        <i class="pi pi-clock mr-2 text-primary"></i>
+      </p-tag>
+    </div>
+  </div>
+
+  <!-- My Courses Section -->
+  <div class="flex flex-col gap-4">
+    <h2 class="text-2xl font-bold flex items-center gap-2">
+      <i class="pi pi-bookmark text-primary text-2xl"></i> {{ 'student_dashboard.my_courses' | translate }}
+    </h2>
+    
+    <div *ngIf="courses.length === 0" class="border border-dashed bg-muted/20 rounded-xl py-12 flex flex-col items-center justify-center text-center">
+      <i class="pi pi-book text-muted-foreground/30 text-5xl mb-3"></i>
+      <p class="font-medium text-muted-foreground">{{ 'student_dashboard.no_courses' | translate }}</p>
+    </div>
+
+    <div *ngIf="courses.length > 0" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+      <a *ngFor="let course of courses" [routerLink]="['/courses', course.slug]" class="group h-full">
+        <div class="border rounded-xl bg-card hover:border-primary/50 hover:shadow-md transition-all h-full flex flex-col overflow-hidden">
+          <div class="h-2 w-full bg-primary/20 group-hover:bg-primary transition-colors"></div>
+          <div class="p-6 pb-4">
+            <h3 class="text-xl font-semibold group-hover:text-primary transition-colors line-clamp-2 leading-tight">
+              {{ getLocalizedField(course, 'name') }}
+            </h3>
+          </div>
+          <div class="p-6 pt-0 mt-auto flex justify-between items-center">
+            <p-tag [value]="'student_dashboard.enrolled' | translate" styleClass="bg-primary/5 text-primary border border-primary/20 font-normal"></p-tag>
+            <div class="flex items-center text-sm font-medium text-primary opacity-0 group-hover:opacity-100 transition-opacity transform duration-200" [ngClass]="translate.currentLang() === 'ar' ? 'translate-x-2 group-hover:translate-x-0' : '-translate-x-2 group-hover:translate-x-0'">
+              {{ 'student_dashboard.view_course' | translate }} 
+              <i class="pi" [ngClass]="translate.currentLang() === 'ar' ? 'pi-arrow-left mr-1' : 'pi-arrow-right ml-1'"></i>
+            </div>
+          </div>
+        </div>
+      </a>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mt-4">
+    <!-- Quizzes -->
+    <div class="flex flex-col gap-4">
+      <h2 class="text-2xl font-bold flex items-center gap-2">
+        {{ 'student_dashboard.active_quizzes' | translate }} 
+        <p-tag [value]="quizzes.length.toString()" styleClass="ml-2 bg-primary"></p-tag>
+      </h2>
+      
+      <div *ngIf="quizzes.length === 0" class="border border-dashed bg-muted/20 rounded-xl py-12 flex flex-col items-center justify-center text-center">
+        <i class="pi pi-clock text-muted-foreground/30 text-5xl mb-3"></i>
+        <p class="font-medium text-muted-foreground">{{ 'student_dashboard.no_active_quizzes' | translate }}</p>
+      </div>
+
+      <div *ngIf="quizzes.length > 0" class="flex flex-col gap-3">
+        <a *ngFor="let quiz of quizzes" [routerLink]="['/student/quizzes', quiz.slug]">
+          <div class="border rounded-xl bg-card p-4 hover:border-primary/50 transition-colors cursor-pointer group shadow-sm flex flex-col">
+            <div class="flex justify-between items-start mb-2">
+              <h3 class="text-lg font-semibold group-hover:text-primary transition-colors">{{ getLocalizedField(quiz, 'name') }}</h3>
+              <i class="pi pi-arrow-right text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity" [ngClass]="{'rotate-180': translate.currentLang() === 'ar'}"></i>
+            </div>
+            <div class="flex items-center gap-4 text-sm text-muted-foreground mt-2">
+              <span class="flex items-center gap-1.5 bg-muted px-2 py-1 rounded-md">
+                <i class="pi pi-calendar"></i> 
+                {{ 'student_dashboard.due' | translate }} {{ quiz.end_date | date:'MMM d, yyyy' }}
+              </span>
+              <span class="font-medium text-primary bg-primary/10 px-2 py-1 rounded-md">
+                {{ quiz.duration_per_minutes }} {{ 'student_dashboard.mins' | translate }}
+              </span>
+            </div>
+          </div>
+        </a>
+      </div>
+    </div>
+
+    <!-- Assignments -->
+    <div class="flex flex-col gap-4">
+      <h2 class="text-2xl font-bold flex items-center gap-2">
+        {{ 'student_dashboard.active_assignments' | translate }} 
+        <p-tag [value]="assignments.length.toString()" styleClass="ml-2 bg-blue-500"></p-tag>
+      </h2>
+      
+      <div *ngIf="assignments.length === 0" class="border border-dashed bg-muted/20 rounded-xl py-12 flex flex-col items-center justify-center text-center">
+        <i class="pi pi-clock text-muted-foreground/30 text-5xl mb-3"></i>
+        <p class="font-medium text-muted-foreground">{{ 'student_dashboard.no_active_assignments' | translate }}</p>
+      </div>
+
+      <div *ngIf="assignments.length > 0" class="flex flex-col gap-3">
+        <a *ngFor="let assignment of assignments" [routerLink]="['/assignments', assignment.id]">
+          <div class="border rounded-xl bg-card p-4 hover:border-blue-500/50 transition-colors cursor-pointer group shadow-sm flex flex-col">
+            <div class="flex justify-between items-start mb-2">
+              <h3 class="text-lg font-semibold group-hover:text-blue-500 transition-colors">{{ assignment.description || ('student_dashboard.untitled_assignment' | translate) }}</h3>
+              <i class="pi pi-arrow-right text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity" [ngClass]="{'rotate-180': translate.currentLang() === 'ar'}"></i>
+            </div>
+            <div class="flex items-center gap-4 text-sm text-muted-foreground mt-2">
+              <span class="flex items-center gap-1.5 bg-muted px-2 py-1 rounded-md">
+                <i class="pi pi-calendar"></i> 
+                {{ 'student_dashboard.due' | translate }} {{ assignment.end_date | date:'MMM d, yyyy' }}
+              </span>
+              <span class="font-medium text-blue-500 bg-blue-500/10 px-2 py-1 rounded-md">
+                {{ assignment.mark }} {{ 'student_dashboard.points' | translate }}
+              </span>
+            </div>
+          </div>
+        </a>
+      </div>
+    </div>
+  </div>
+</div>

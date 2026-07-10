@@ -1,0 +1,234 @@
+<div class="flex flex-col gap-6 w-full max-w-7xl mx-auto pb-12" [dir]="translate.currentLang() === 'ar' ? 'rtl' : 'ltr'">
+  <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 bg-muted/30 p-6 rounded-xl border">
+    <div>
+      <h1 class="text-3xl font-bold flex items-center gap-2">
+        <i class="pi pi-check-square text-primary text-3xl"></i> 
+        {{ 'quizzes.title' | translate }}
+      </h1>
+      <p class="text-muted-foreground mt-1">{{ 'quizzes.subtitle' | translate }}</p>
+    </div>
+  </div>
+
+  <div *ngIf="!isLoading && courses.length === 0" class="text-center py-20 border rounded-xl bg-card border-dashed">
+    <i class="pi pi-check-square mx-auto text-muted-foreground/30 text-5xl mb-4"></i>
+    <h2 class="text-2xl font-bold mb-2">{{ 'quizzes.no_courses' | translate }}</h2>
+    <p class="text-muted-foreground max-w-md mx-auto">{{ 'quizzes.no_courses_desc' | translate }}</p>
+  </div>
+
+  <div *ngIf="courses.length > 0" class="flex flex-col gap-6">
+    <div class="flex items-center gap-4 border-b border-border pb-4">
+      <label class="whitespace-nowrap text-base font-bold">{{ 'quizzes.select_course' | translate }}</label>
+      <p-select 
+        [options]="courses" 
+        [(ngModel)]="selectedCourseSlug" 
+        (onChange)="onCourseChange($event)"
+        optionLabel="name" 
+        optionValue="slug" 
+        [placeholder]="'quizzes.select_placeholder' | translate"
+        styleClass="w-[300px]">
+        <ng-template let-course pTemplate="item">
+          <div>{{ getLocalizedField(course, 'name') }}</div>
+        </ng-template>
+        <ng-template let-course pTemplate="selectedItem">
+          <div>{{ getLocalizedField(course, 'name') }}</div>
+        </ng-template>
+      </p-select>
+    </div>
+
+    <div *ngIf="isLoading || isLoadingAssignments" class="flex justify-center py-12">
+      <i class="pi pi-spin pi-spinner text-primary text-4xl"></i>
+    </div>
+
+    <p-tabs [(value)]="activeTab" *ngIf="!isLoading && !isLoadingAssignments">
+      <p-tablist>
+        <p-tab value="0">
+          <i class="pi pi-check-circle mr-2" [ngClass]="{'mr-0 ml-2': translate.currentLang() === 'ar'}"></i>
+          {{ 'quizzes.quizzes' | translate }}
+        </p-tab>
+        <p-tab value="1">
+          <i class="pi pi-file-edit mr-2" [ngClass]="{'mr-0 ml-2': translate.currentLang() === 'ar'}"></i>
+          {{ 'quizzes.assignments' | translate }}
+        </p-tab>
+      </p-tablist>
+      <p-tabpanels>
+        <p-tabpanel value="0">
+          <div class="flex justify-end mb-4">
+            <button *ngIf="canManage()" pButton type="button" class="p-button-primary shadow-sm flex gap-2" (click)="handleCreate()">
+              <i class="pi pi-plus text-sm"></i> {{ 'quizzes.create_quiz' | translate }}
+            </button>
+          </div>
+
+          <div *ngIf="quizzes.length === 0" class="text-center py-20 border rounded-xl bg-card border-dashed">
+            <i class="pi pi-check-square mx-auto text-muted-foreground/30 text-4xl mb-4"></i>
+            <h3 class="text-xl font-bold mb-2">{{ 'quizzes.no_quizzes' | translate }}</h3>
+            <p class="text-muted-foreground mb-6">{{ 'quizzes.no_quizzes_desc' | translate }}</p>
+            <button *ngIf="canManage()" pButton type="button" variant="outlined" class="p-button-outlined p-button-secondary flex gap-2 mx-auto" (click)="handleCreate()">
+              <i class="pi pi-plus text-sm"></i> {{ 'quizzes.create' | translate }}
+            </button>
+          </div>
+
+          <div *ngIf="quizzes.length > 0" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div *ngFor="let quiz of quizzes" class="group border rounded-xl bg-card overflow-hidden hover:shadow-md transition-all hover:border-primary/50 flex flex-col h-full">
+              <div class="p-6 flex-1">
+                <div class="flex items-center justify-between mb-4">
+                  <p-tag [value]="getQuizStatus(quiz).label | translate" [styleClass]="getQuizStatus(quiz).cssClass"></p-tag>
+                  <span class="text-xs font-bold text-muted-foreground flex items-center gap-1">
+                    <i class="pi pi-clock text-xs"></i> {{ quiz.duration_per_minutes }} {{ 'quizzes.mins' | translate }}
+                  </span>
+                </div>
+                <h3 class="text-xl font-bold mb-1 group-hover:text-primary transition-colors line-clamp-1">
+                  {{ getLocalizedField(quiz, 'name') }}
+                </h3>
+                
+                <div class="flex flex-col gap-2 text-xs bg-muted/30 p-3 rounded-lg border border-border mt-4">
+                  <div class="flex items-center gap-2">
+                    <i class="pi pi-calendar text-green-500 text-xs"></i> 
+                    <span class="font-semibold w-12">{{ 'quizzes.start' | translate }}</span> 
+                    <span>{{ quiz.start_date | date:'MMM dd, yyyy HH:mm' }}</span>
+                  </div>
+                  <div class="flex items-center gap-2">
+                    <i class="pi pi-calendar text-red-500 text-xs"></i> 
+                    <span class="font-semibold w-12">{{ 'quizzes.end' | translate }}</span> 
+                    <span>{{ quiz.end_date | date:'MMM dd, yyyy HH:mm' }}</span>
+                  </div>
+                </div>
+              </div>
+              <div class="p-4 border-t bg-muted/10 flex items-center justify-between gap-2 mt-auto">
+                <a [routerLink]="['/quizzes', quiz.slug]" [queryParams]="{ course: selectedCourseSlug }" class="flex-1">
+                  <button pButton type="button" class="p-button-text w-full flex justify-center group-hover:bg-primary group-hover:text-primary-foreground transition-all">
+                    {{ 'quizzes.manage_setup' | translate }}
+                  </button>
+                </a>
+                <button *ngIf="canManage()" pButton type="button" icon="pi pi-pencil" class="p-button-rounded p-button-text p-button-sm text-blue-500" (click)="handleEdit(quiz)"></button>
+              </div>
+            </div>
+          </div>
+        </p-tabpanel>
+        <p-tabpanel value="1">
+          <div class="flex justify-end mb-4">
+            <button *ngIf="canManage()" pButton type="button" class="p-button-primary shadow-sm flex gap-2" (click)="handleCreateAssignment()">
+              <i class="pi pi-plus text-sm"></i> {{ 'quizzes.create_assignment' | translate }}
+            </button>
+          </div>
+
+          <div *ngIf="assignments.length === 0" class="text-center py-20 border rounded-xl bg-card border-dashed">
+            <i class="pi pi-file-edit mx-auto text-muted-foreground/30 text-4xl mb-4"></i>
+            <h3 class="text-xl font-bold mb-2">{{ 'quizzes.no_assignments' | translate }}</h3>
+            <p class="text-muted-foreground mb-6">{{ 'quizzes.no_assignments_desc' | translatet created any assignments for this course yet.' }}</p>
+            <button *ngIf="canManage()" pButton type="button" variant="outlined" class="p-button-outlined p-button-secondary flex gap-2 mx-auto" (click)="handleCreateAssignment()">
+              <i class="pi pi-plus text-sm"></i> {{ 'quizzes.create_assignment' | translate }}
+            </button>
+          </div>
+
+          <div *ngIf="assignments.length > 0" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div *ngFor="let assignment of assignments" class="group border rounded-xl bg-card overflow-hidden hover:shadow-md transition-all hover:border-primary/50 flex flex-col h-full">
+              <div class="p-6 flex-1">
+                <div class="flex items-center justify-between mb-4">
+                  <p-tag [value]="getQuizStatus(assignment).label | translate" [styleClass]="getQuizStatus(assignment).cssClass"></p-tag>
+                  <span class="text-xs font-bold text-muted-foreground flex items-center gap-1">
+                    <i class="pi pi-star text-xs text-yellow-500"></i> {{ assignment.mark }} {{ 'quizzes.marks' | translate }}
+                  </span>
+                </div>
+                <h3 class="text-xl font-bold mb-1 group-hover:text-primary transition-colors line-clamp-2">
+                  {{ assignment.description || 'Untitled Assignment' }}
+                </h3>
+                
+                <div class="flex flex-col gap-2 text-xs bg-muted/30 p-3 rounded-lg border border-border mt-4">
+                  <div class="flex items-center gap-2">
+                    <i class="pi pi-calendar text-green-500 text-xs"></i> 
+                    <span class="font-semibold w-12">{{ 'quizzes.start' | translate }}</span> 
+                    <span>{{ assignment.start_date | date:'MMM dd, yyyy HH:mm' }}</span>
+                  </div>
+                  <div class="flex items-center gap-2">
+                    <i class="pi pi-calendar text-red-500 text-xs"></i> 
+                    <span class="font-semibold w-12">{{ 'quizzes.end' | translate }}</span> 
+                    <span>{{ assignment.end_date | date:'MMM dd, yyyy HH:mm' }}</span>
+                  </div>
+                </div>
+              </div>
+              <div class="p-4 border-t bg-muted/10 flex items-center justify-between gap-2 mt-auto">
+                <a [routerLink]="['/assignments', assignment.id]" [queryParams]="{ course: selectedCourseSlug }" class="flex-1">
+                  <button pButton type="button" class="p-button-text w-full flex justify-center group-hover:bg-primary group-hover:text-primary-foreground transition-all">
+                    {{ 'quizzes.manage_setup' | translate }}
+                  </button>
+                </a>
+                <button *ngIf="canManage()" pButton type="button" icon="pi pi-pencil" class="p-button-rounded p-button-text p-button-sm text-blue-500" (click)="handleEditAssignment(assignment)"></button>
+              </div>
+            </div>
+          </div>
+        </p-tabpanel>
+      </p-tabpanels>
+    </p-tabs>
+  </div>
+
+  <p-dialog [(visible)]="showDialog" [header]="(editingQuiz ? 'quizzes.edit_quiz' : 'quizzes.create_quiz') | translate" [modal]="true" [style]="{width: '60vw'}" [breakpoints]="{'960px': '75vw', '640px': '95vw'}" [draggable]="false" [resizable]="false">
+    <form [formGroup]="quizForm" (ngSubmit)="saveQuiz()" class="flex flex-col gap-4 mt-4">
+      
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="flex flex-col gap-2">
+          <label for="ar_name" class="font-medium">{{ 'courses.ar_name' | translate }}</label>
+          <input id="ar_name" type="text" pInputText formControlName="ar_name" class="w-full" />
+        </div>
+
+        <div class="flex flex-col gap-2">
+          <label for="en_name" class="font-medium">{{ 'courses.en_name' | translate }}</label>
+          <input id="en_name" type="text" pInputText formControlName="en_name" class="w-full" />
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="flex flex-col gap-2">
+          <label for="start_date" class="font-medium">{{ 'quizzes.start_date' | translate }}</label>
+          <input id="start_date" type="datetime-local" pInputText formControlName="start_date" class="w-full" />
+        </div>
+
+        <div class="flex flex-col gap-2">
+          <label for="end_date" class="font-medium">{{ 'quizzes.end_date' | translate }}</label>
+          <input id="end_date" type="datetime-local" pInputText formControlName="end_date" class="w-full" />
+        </div>
+
+        <div class="flex flex-col gap-2">
+          <label for="duration_per_minutes" class="font-medium">{{ 'quizzes.duration' | translate }} ({{ 'quizzes.mins' | translate }})</label>
+          <input id="duration_per_minutes" type="number" pInputText formControlName="duration_per_minutes" class="w-full" min="1" />
+        </div>
+      </div>
+
+      <div class="flex justify-end gap-2 mt-6">
+        <button pButton type="button" [label]="'common.cancel' | translate" variant="outlined" class="p-button-outlined p-button-secondary" (click)="hideDialog()"></button>
+        <button pButton type="submit" [label]="'common.save' | translate" class="p-button-primary" [loading]="isSubmitting" [disabled]="quizForm.invalid || !selectedCourseSlug"></button>
+      </div>
+    </form>
+  </p-dialog>
+
+  <p-dialog [(visible)]="showAssignmentDialog" [header]="(editingAssignment ? 'quizzes.edit_assignment' : 'quizzes.create_assignment') | translate" [modal]="true" [style]="{width: '60vw'}" [breakpoints]="{'960px': '75vw', '640px': '95vw'}" [draggable]="false" [resizable]="false">
+    <form [formGroup]="assignmentForm" (ngSubmit)="saveAssignment()" class="flex flex-col gap-4 mt-4">
+      
+      <div class="flex flex-col gap-2">
+        <label for="description" class="font-medium">{{ 'courses.description' | translate }}</label>
+        <textarea id="description" pInputTextarea formControlName="description" class="w-full border p-2 rounded bg-background" rows="3"></textarea>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="flex flex-col gap-2">
+          <label for="a_start_date" class="font-medium">{{ 'quizzes.start_date' | translate }}</label>
+          <input id="a_start_date" type="datetime-local" pInputText formControlName="start_date" class="w-full" />
+        </div>
+
+        <div class="flex flex-col gap-2">
+          <label for="a_end_date" class="font-medium">{{ 'quizzes.end_date' | translate }}</label>
+          <input id="a_end_date" type="datetime-local" pInputText formControlName="end_date" class="w-full" />
+        </div>
+
+        <div class="flex flex-col gap-2">
+          <label for="mark" class="font-medium">{{ 'quizzes.total_mark' | translate }}</label>
+          <input id="mark" type="number" pInputText formControlName="mark" class="w-full" min="1" />
+        </div>
+      </div>
+
+      <div class="flex justify-end gap-2 mt-6">
+        <button pButton type="button" [label]="'common.cancel' | translate" variant="outlined" class="p-button-outlined p-button-secondary" (click)="hideAssignmentDialog()"></button>
+        <button pButton type="submit" [label]="'common.save' | translate" class="p-button-primary" [loading]="isSubmittingAssignment" [disabled]="assignmentForm.invalid || !selectedCourseSlug"></button>
+      </div>
+    </form>
+  </p-dialog>
+</div>

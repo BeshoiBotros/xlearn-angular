@@ -1,0 +1,151 @@
+<div class="flex flex-col gap-6 w-full max-w-7xl mx-auto pb-12" [dir]="translate.currentLang() === 'ar' ? 'rtl' : 'ltr'">
+  <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+    <div>
+      <h1 class="text-3xl font-bold">{{ 'users.title' | translate }}</h1>
+      <p class="text-muted-foreground">{{ 'users.subtitle' | translate }}</p>
+    </div>
+    <div class="flex items-center gap-4 w-full md:w-auto justify-end">
+      <div class="relative w-full md:w-64">
+        <i class="pi pi-search absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm"></i>
+        <input 
+          type="text" 
+          pInputText 
+          class="pl-9 w-full h-10 border rounded-md" 
+          [placeholder]="('users.search' | translate) + ('users.tabs.' + activeTab | translate) + '...'"
+          [(ngModel)]="searchQuery"
+          (input)="onSearch($event)"
+        />
+      </div>
+      <button pButton type="button" class="p-button-primary flex gap-2 h-10 px-4 shrink-0" (click)="handleCreate()">
+        <i class="pi pi-plus text-sm"></i> 
+        <span>{{ 'users.add' | translate }} {{ 'users.tabs.' + activeTab | translate }}</span>
+      </button>
+    </div>
+  </div>
+
+  <p-tabs [value]="tabIndex" (valueChange)="tabIndex = $any($event); onTabChange({index: $event})" styleClass="w-full mb-6 custom-tabs">
+    <p-tablist>
+      <p-tab [value]="0">{{ 'users.tabs.student' | translate }}</p-tab>
+      <p-tab [value]="1">{{ 'users.tabs.doctor' | translate }}</p-tab>
+      <p-tab [value]="2">{{ 'users.tabs.assistant' | translate }}</p-tab>
+      <p-tab [value]="3">{{ 'users.tabs.salesman' | translate }}</p-tab>
+      <p-tab [value]="4">{{ 'users.tabs.sales_admin' | translate }}</p-tab>
+      <p-tab [value]="5">{{ 'users.tabs.organization_admin' | translate }}</p-tab>
+    </p-tablist>
+  </p-tabs>
+
+  <div class="border rounded-lg bg-card shadow-sm overflow-hidden min-h-[400px] relative">
+    <div *ngIf="isLoading" class="absolute inset-0 flex items-center justify-center bg-background/50 backdrop-blur-sm z-10">
+      <i class="pi pi-spin pi-spinner text-primary text-3xl"></i>
+    </div>
+
+    <p-table [value]="users" [paginator]="true" [rows]="10" [totalRecords]="totalRecords" [lazy]="true" (onLazyLoad)="fetchUsers($event.first! / $event.rows! + 1)" styleClass="p-datatable-sm" responsiveLayout="scroll">
+      <ng-template pTemplate="header">
+        <tr>
+          <th>{{ 'users.table.user_details' | translate }}</th>
+          <th>{{ 'users.table.contact_info' | translate }}</th>
+          <th>{{ 'users.table.joined_date' | translate }}</th>
+          <th>{{ 'users.table.status' | translate }}</th>
+          <th class="text-right">{{ 'users.table.actions' | translate }}</th>
+        </tr>
+      </ng-template>
+      <ng-template pTemplate="body" let-user>
+        <tr>
+          <td>
+            <div class="font-semibold">{{ user.full_name || user.username }}</div>
+            <div class="text-xs text-muted-foreground">{{ '@' + user.username }}</div>
+          </td>
+          <td>
+            <div class="text-sm">{{ user.email || '-' }}</div>
+            <div class="text-xs text-muted-foreground">{{ user.phone_number || '-' }}</div>
+          </td>
+          <td>
+            {{ user.date_joined | date:'mediumDate' }}
+          </td>
+          <td>
+            <p-tag *ngIf="user.is_active" [value]="'users.table.active' | translate" severity="success" styleClass="bg-green-500/10 text-green-500 hover:bg-green-500/20 border-0"></p-tag>
+            <p-tag *ngIf="!user.is_active" [value]="'users.table.inactive' | translate" severity="danger" styleClass="border-0"></p-tag>
+          </td>
+          <td class="text-right">
+            <div class="flex justify-end gap-2">
+              <button pButton pRipple type="button" icon="pi pi-pencil" class="p-button-rounded p-button-text p-button-sm" (click)="handleEdit(user)"></button>
+              <button pButton pRipple type="button" [icon]="user.is_active ? 'pi pi-ban' : 'pi pi-check-circle'" class="p-button-rounded p-button-text p-button-sm" [ngClass]="user.is_active ? 'p-button-danger' : 'p-button-success'" (click)="handleToggleActive(user)"></button>
+            </div>
+          </td>
+        </tr>
+      </ng-template>
+      <ng-template pTemplate="emptymessage">
+        <tr>
+          <td colspan="5" class="text-center py-12 text-muted-foreground">
+            {{ 'users.table.no_users' | translate }}
+          </td>
+        </tr>
+      </ng-template>
+    </p-table>
+  </div>
+</div>
+
+<!-- User Dialog -->
+<p-dialog [(visible)]="showUserDialog" [modal]="true" [style]="{ width: '50vw', minWidth: '400px' }" [header]="editingUser ? ('users.edit' | translate) + ' ' + ('users.tabs.' + activeTab | translate) : ('users.add' | translate) + ' ' + ('users.tabs.' + activeTab | translate)" (onHide)="hideDialog()">
+  <form [formGroup]="userForm" (ngSubmit)="saveUser()" class="flex flex-col gap-4 mt-2" [dir]="translate.currentLang() === 'ar' ? 'rtl' : 'ltr'">
+    
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <!-- Username -->
+      <div class="flex flex-col gap-2">
+        <label class="font-medium text-sm">{{ 'users.username' | translate }} *</label>
+        <input pInputText formControlName="username" class="w-full bg-background" />
+      </div>
+
+      <!-- Email -->
+      <div class="flex flex-col gap-2">
+        <label class="font-medium text-sm">{{ 'users.email' | translate }} *</label>
+        <input pInputText type="email" formControlName="email" class="w-full bg-background" />
+      </div>
+
+      <!-- Full Name -->
+      <div class="flex flex-col gap-2">
+        <label class="font-medium text-sm">{{ 'users.full_name' | translate }}</label>
+        <input pInputText formControlName="full_name" class="w-full bg-background" />
+      </div>
+
+      <!-- Phone Number -->
+      <div class="flex flex-col gap-2">
+        <label class="font-medium text-sm">{{ 'users.phone_number' | translate }}</label>
+        <input pInputText formControlName="phone_number" class="w-full bg-background" />
+      </div>
+
+      <!-- National ID -->
+      <div class="flex flex-col gap-2">
+        <label class="font-medium text-sm">{{ 'users.national_id' | translate }}</label>
+        <input pInputText formControlName="national_id" class="w-full bg-background" />
+      </div>
+
+      <!-- Password -->
+      <div class="flex flex-col gap-2">
+        <label class="font-medium text-sm">
+          {{ 'users.password' | translate }} 
+          <span *ngIf="editingUser" class="text-xs text-muted-foreground">({{ 'users.leave_blank' | translate }})</span>
+          <span *ngIf="!editingUser">*</span>
+        </label>
+        <input pInputText type="password" formControlName="password" class="w-full bg-background" />
+      </div>
+    </div>
+
+    <!-- Active Checkbox -->
+    <div class="flex items-center gap-2 mt-2">
+      <p-checkbox formControlName="is_active" [binary]="true" inputId="is_active"></p-checkbox>
+      <label for="is_active" class="text-sm font-medium">{{ 'users.is_active' | translate }}</label>
+    </div>
+
+    <!-- Actions -->
+    <div class="flex justify-end gap-3 mt-4 pt-4 border-t">
+      <button pButton type="button" variant="text" class="p-button-text text-muted-foreground" (click)="hideDialog()">
+        {{ 'common.cancel' | translate }}
+      </button>
+      <button pButton type="submit" class="p-button-primary flex gap-2 items-center" [disabled]="userForm.invalid || isSubmitting">
+        <i *ngIf="isSubmitting" class="pi pi-spin pi-spinner text-sm"></i>
+        <span>{{ 'common.save' | translate }}</span>
+      </button>
+    </div>
+  </form>
+</p-dialog>

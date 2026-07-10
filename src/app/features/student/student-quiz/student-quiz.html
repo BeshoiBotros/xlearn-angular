@@ -1,0 +1,127 @@
+<div class="flex flex-col gap-6 w-full max-w-4xl mx-auto pb-12 mt-8" [dir]="translate.currentLang() === 'ar' ? 'rtl' : 'ltr'">
+  
+  <div *ngIf="isLoading" class="flex h-[50vh] items-center justify-center">
+    <i class="pi pi-spin pi-spinner text-primary text-4xl"></i>
+  </div>
+
+  <ng-container *ngIf="!isLoading">
+
+    <!-- STATE 1: PRE_QUIZ -->
+    <div *ngIf="quizState === 'PRE_QUIZ' && quiz" class="bg-card rounded-2xl border shadow-sm overflow-hidden">
+      <div class="h-32 bg-primary/10 relative">
+        <div class="absolute -bottom-10 left-8 bg-card p-4 rounded-xl border shadow-sm text-primary">
+          <i class="pi pi-file-edit text-4xl"></i>
+        </div>
+      </div>
+      <div class="pt-14 p-8">
+        <h1 class="text-3xl font-bold mb-4">{{ getLocalizedField(quiz, 'name') }}</h1>
+        
+        <div class="grid grid-cols-2 gap-4 mb-8">
+          <div class="bg-muted/30 p-4 rounded-xl flex items-center gap-4">
+            <i class="pi pi-clock text-2xl text-primary"></i>
+            <div>
+              <p class="text-sm text-muted-foreground">{{ 'student_dashboard.duration' | translate }}</p>
+              <p class="font-bold">{{ quiz.duration_per_minutes }} {{ 'student_dashboard.mins' | translate }}</p>
+            </div>
+          </div>
+          <div class="bg-muted/30 p-4 rounded-xl flex items-center gap-4">
+            <i class="pi pi-question-circle text-2xl text-primary"></i>
+            <div>
+              <p class="text-sm text-muted-foreground">{{ 'student_dashboard.questions' | translate }}</p>
+              <p class="font-bold">{{ totalQuestions }}</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="bg-blue-500/10 border border-blue-500/20 text-blue-700 dark:text-blue-300 p-4 rounded-xl mb-8 flex gap-3">
+          <i class="pi pi-info-circle mt-0.5"></i>
+          <div>
+            <h4 class="font-bold mb-1">{{ 'student_dashboard.instructions' | translate }}</h4>
+            <ul class="list-disc list-inside text-sm space-y-1">
+              <li>{{ 'student_dashboard.instruction_1' | translate }}</li>
+              <li>{{ 'student_dashboard.instruction_2' | translate }}</li>
+              <li>{{ 'student_dashboard.instruction_3' | translate }}</li>
+            </ul>
+          </div>
+        </div>
+
+        <button pButton type="button" [label]="'student_dashboard.start_quiz' | translate" class="p-button-primary w-full p-button-lg" (click)="startQuiz()"></button>
+      </div>
+    </div>
+
+
+    <!-- STATE 2: IN_PROGRESS -->
+    <div *ngIf="quizState === 'IN_PROGRESS' && quiz" class="flex flex-col gap-6">
+      
+      <!-- Sticky Header: Timer & Progress -->
+      <div class="sticky top-20 z-10 bg-background/80 backdrop-blur-md p-4 rounded-xl border shadow-sm flex flex-col gap-3">
+        <div class="flex justify-between items-center">
+          <h2 class="font-bold truncate max-w-xs">{{ getLocalizedField(quiz, 'name') }}</h2>
+          <div class="flex items-center gap-2 bg-red-500/10 text-red-600 px-3 py-1.5 rounded-lg border border-red-500/20 font-mono font-bold text-lg" [class.animate-pulse]="timeLeftSeconds < 60">
+            <i class="pi pi-stopwatch"></i>
+            {{ formatTime(timeLeftSeconds) }}
+          </div>
+        </div>
+        <div class="flex items-center gap-3">
+          <p-progressBar [value]="(answeredCount / totalQuestions) * 100" [showValue]="false" class="flex-1" styleClass="h-2"></p-progressBar>
+          <span class="text-sm font-bold text-muted-foreground shrink-0">{{ answeredCount }} / {{ totalQuestions }}</span>
+        </div>
+      </div>
+
+      <!-- Questions List -->
+      <div class="flex flex-col gap-6">
+        <div *ngFor="let qm of quiz.quiz_question_marks; let i = index" class="bg-card border rounded-xl p-6 shadow-sm">
+          <div class="flex gap-4 items-start mb-6">
+            <span class="w-8 h-8 rounded-full bg-primary/10 text-primary flex items-center justify-center font-bold shrink-0 mt-1">{{ i + 1 }}</span>
+            <div class="flex flex-col gap-1">
+              <h3 class="text-xl font-medium leading-relaxed">{{ qm.question.question }}</h3>
+              <span class="text-sm text-muted-foreground">{{ qm.mark }} {{ 'student_dashboard.points' | translate }}</span>
+            </div>
+          </div>
+
+          <div class="flex flex-col gap-3 pl-12" [ngClass]="{'pr-12 pl-0': translate.currentLang() === 'ar'}">
+            <div *ngFor="let opt of qm.question.options" class="flex items-center">
+              <p-radioButton 
+                [name]="'question_' + qm.id" 
+                [value]="opt.id" 
+                [(ngModel)]="answers[qm.id]" 
+                [inputId]="'opt_' + opt.id"
+                class="mt-1">
+              </p-radioButton>
+              <label [for]="'opt_' + opt.id" class="ml-3 cursor-pointer select-none text-lg leading-relaxed hover:text-primary transition-colors" [ngClass]="{'mr-3 ml-0': translate.currentLang() === 'ar'}">
+                {{ opt.option }}
+              </label>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Submit Button -->
+      <div class="flex justify-end mt-4 border-t pt-6">
+        <button pButton type="button" [label]="'student_dashboard.submit_quiz' | translate" class="p-button-primary p-button-lg px-8" [loading]="isSubmitting" (click)="submitQuiz()"></button>
+      </div>
+    </div>
+
+
+    <!-- STATE 3: COMPLETED -->
+    <div *ngIf="quizState === 'COMPLETED' && results" class="bg-card rounded-2xl border shadow-sm overflow-hidden text-center py-12 px-6">
+      <div class="w-24 h-24 bg-green-500/10 text-green-500 rounded-full flex items-center justify-center mx-auto mb-6">
+        <i class="pi pi-check-circle text-6xl"></i>
+      </div>
+      <h2 class="text-3xl font-bold mb-2">{{ 'student_dashboard.quiz_completed' | translate }}</h2>
+      <p class="text-muted-foreground mb-8">{{ 'student_dashboard.quiz_completed_desc' | translate }}</p>
+
+      <div class="max-w-xs mx-auto bg-muted/30 p-6 rounded-xl border border-border/50 mb-8">
+        <p class="text-sm text-muted-foreground mb-1">{{ 'student_dashboard.your_score' | translate }}</p>
+        <p class="text-4xl font-bold text-primary">{{ results.obtained_mark }} / {{ results.total_mark }}</p>
+        <p class="text-sm font-medium mt-2" [ngClass]="results.passed ? 'text-green-500' : 'text-red-500'">
+          {{ (results.passed ? 'student_dashboard.passed' : 'student_dashboard.failed') | translate }}
+        </p>
+      </div>
+
+      <a routerLink="/student-dashboard" pButton type="button" [label]="'student_dashboard.back_to_dashboard' | translate" class="p-button-outlined p-button-secondary"></a>
+    </div>
+
+  </ng-container>
+
+</div>
